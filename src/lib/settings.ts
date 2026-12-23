@@ -1,0 +1,38 @@
+import { useState } from 'react'
+import type { Lang } from '../types.ts'
+
+export interface Settings {
+  lang: Lang
+  /** 倒數秒數，0 代表關閉 */
+  seconds: 0 | 60 | 120
+  /** 一輪的題數，0 代表不限 */
+  size: 0 | 5 | 10
+  priorityOnly: boolean
+  /** 選取的分類；空的代表全部 */
+  categories: string[]
+}
+
+const KEY = 'interview-drill-settings'
+const DEFAULTS: Settings = { lang: 'en', seconds: 120, size: 5, priorityOnly: false, categories: [] }
+
+function load(): Settings {
+  try {
+    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+  } catch {
+    return DEFAULTS
+  }
+}
+
+export function useSettings() {
+  const [settings, setSettings] = useState(load)
+  const update = (change: Partial<Settings>) => {
+    const next = { ...settings, ...change }
+    setSettings(next)
+    try {
+      localStorage.setItem(KEY, JSON.stringify(next))
+    } catch {
+      // 存不了只會讓下次回到預設值，不影響練習
+    }
+  }
+  return [settings, update] as const
+}
