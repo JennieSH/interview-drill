@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.DS_Store
+
+# 題庫和備份含個人資訊，不能 commit
+/data/
+*bank*.json
+*backup*.json
+
+.claude/
