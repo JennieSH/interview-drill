@@ -1,0 +1,125 @@
+import { expect, test } from 'vitest'
+import { parseMarkdown } from './parse.ts'
+
+const answer = (zh = '答案', en = 'Answer') => `**中文**\n\n> ${zh}\n\n**English**\n\n> ${en}\n`
+const doc = (body: string, title = '### Q1. 題目') =>
+  `# 測試\n\n## 一、分類 / Category\n\n${title}\n**Title**\n\n${body}`
+
+function parseOne(body: string) {
+  const { questions, errors } = parseMarkdown(doc(body), 't')
+  expect(errors).toEqual([])
+  return questions[0]!
+}
+
+test('引用區塊格式：去掉 > 並保留清單和空行', () => {
+  const q = parseOne('**中文**\n\n> 第一段\n>\n> 1. 清單\n\n**English**\n\n> One\n')
+  expect(q).toMatchObject({
+    id: 't-Q1',
+    category: { zh: '分類', en: 'Category' },
+    title: { zh: '題目', en: 'Title' },
+    priority: false,
+    pending: false,
+  })
+  expect(q.blocks).toEqual([
+    { type: 'zh', md: '第一段\n\n1. 清單' },
+    { type: 'en', md: 'One' },
+  ])
+})
+
+test('同行格式：後面的條列也算答案', () => {
+  const q = parseOne('**中文**：\n- 甲\n- 乙\n\n**English**: Text\n1. a\n\nMore text.\n')
+  expect(q.blocks).toEqual([
+    { type: 'zh', md: '- 甲\n- 乙' },
+    { type: 'en', md: 'Text\n1. a\n\nMore text.' },
+  ])
+})
+
+test('提醒不會混進答案', () => {
+  const q = parseOne(
+    `先看這裡。\n\n${answer()}\n> 備註：不要說太多。\n\n後面的提醒。\n\n💡 連結經驗\n`,
+  )
+  expect(q.blocks.map((b) => b.type)).toEqual(['note', 'zh', 'en', 'note', 'note', 'note'])
+})
+
+test('同行格式的英文答案後面另起一段中文，是提醒', () => {
+  const q = parseOne('**中文**：甲\n\n**English**: A\n\n這段是提醒。\n')
+  expect(q.blocks.map((b) => b.type)).toEqual(['zh', 'en', 'note'])
+})
+
+test('追問的兩種寫法', () => {
+  const q = parseOne(
+    `${answer()}\n**追問 / Follow-up：為什麼？ / Why?**\n\n${answer('因為')}\n` +
+      '**追問 / Follow-up**：`a/b` 呢？ / What about `a/b`?\n\n**中文**：可以\n\n**English**: Yes\n',
+  )
+  expect(q.extras.map((e) => [e.kind, e.title])).toEqual([
+    ['followup', { zh: '為什麼？', en: 'Why?' }],
+    ['followup', { zh: '`a/b` 呢？', en: 'What about `a/b`?' }],
+  ])
+  expect(q.extras[0]!.blocks[0]).toEqual({ type: 'zh', md: '因為' })
+})
+
+test('另一個版本的答案', () => {
+  const q = parseOne(`${answer()}\n**另一個版本：乙 / Alternative: B**\n\n${answer('乙')}`)
+  expect(q.extras[0]).toMatchObject({ kind: 'variant', title: { en: 'Alternative: B' } })
+})
+
+test('程式碼和表格兩種語言都顯示，程式碼裡的符號不會被當成標記', () => {
+  const q = parseOne('```js\n### Q9. 不是題目\n> 不是引用\n```\n\n| a |\n|---|\n\n' + answer())
+  expect(q.blocks[0]).toEqual({ type: 'both', md: '```js\n### Q9. 不是題目\n> 不是引用\n```' })
+  expect(q.blocks[1]).toEqual({ type: 'both', md: '| a |\n|---|' })
+})
+
+test('程式碼後面接「答案」時，程式碼是題目', () => {
+  const q = parseOne('```js\nrun()\n```\n\n答案 / Answer：`1`\n\n' + answer())
+  expect(q.blocks.map((b) => b.type)).toEqual(['prompt', 'both', 'zh', 'en'])
+})
+
+test.each(['**【確認】** 補充', '**中文**\n\n> **[Confirm]** x\n\n**English**\n\n> y', '【做完再補】：x'])(
+  '標示待補：%s',
+  (text) => {
+    const body = text.includes('English') ? text : `${answer()}\n${text}\n`
+    expect(parseOne(body).pending).toBe(true)
+  },
+)
+
+test('追問還沒有答案、只有【確認】時可以通過', () => {
+  const q = parseOne(`${answer()}\n**追問 / Follow-up：誰？ / Who?**\n**【確認】** 照實回答。\n`)
+  expect(q.extras[0]!.blocks.map((b) => b.type)).toEqual(['note'])
+})
+
+test('優先清單，一行可以有兩題；沒有題目的段落會略過', () => {
+  const text =
+    '# x\n\n## 優先準備這 2 題\n\n1. Q1、Q1-1 說明\n\n## 一、分類\n\n' +
+    `### Q1. 甲\n**A**\n\n${answer()}\n### Q1-1. 乙\n**B**\n\n${answer()}\n### Q2. 丙\n**C**\n\n${answer()}\n` +
+    '## 二、檢查\n\n- [ ] 隨便寫\n'
+  const { questions, errors } = parseMarkdown(text, 't')
+  expect(errors).toEqual([])
+  expect(questions.map((q) => [q.id, q.priority])).toEqual([
+    ['t-Q1', true],
+    ['t-Q1-1', true],
+    ['t-Q2', false],
+  ])
+})
+
+test.each([
+  ['缺英文答案', '**中文**\n\n> 甲\n', 5, '數量不同'],
+  ['沒有答案', '只有提醒\n', 5, '找不到答案'],
+  ['標籤後面不是引用', '**中文**\n\n甲\n\n**English**\n\n> A\n', 10, '引用區塊'],
+  ['追問缺英文', `${answer()}\n**追問 / Follow-up：為什麼？**\n\n${answer()}`, 17, '中文 / English'],
+  ['追問格式錯誤', `${answer()}\n**追問：為什麼？**\n`, 17, '追問的格式'],
+  ['空的答案', '**中文**\n\n**English**\n\n> A\n', 8, '沒有內容'],
+])('錯誤會附上行號：%s', (_, body, line, message) => {
+  const { errors } = parseMarkdown(doc(body), 't')
+  expect(errors.some((e) => e.message.includes(message))).toBe(true)
+  expect(errors.map((e) => e.line)).toSatisfy((lines: number[]) =>
+    lines.some((l) => Math.abs(l - line) <= 2),
+  )
+})
+
+test('標題格式錯誤、題號重複、缺英文題目、優先清單對不到', () => {
+  const messages = (text: string) => parseMarkdown(text, 't').errors.map((e) => e.message).join()
+  expect(messages(doc(answer(), '### 沒有題號'))).toContain('看不懂的題目標題')
+  expect(messages(`${doc(answer())}\n### Q1. 又一題\n**T**\n\n${answer()}`)).toContain('重複')
+  expect(messages(`## 一、分類\n\n### Q1. 題目\n\n${answer()}`)).toContain('粗體的英文題目')
+  expect(messages(`## 優先準備\n\n1. Q9 沒有\n\n${doc(answer())}`)).toContain('找不到對應')
+})

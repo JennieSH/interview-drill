@@ -1,0 +1,77 @@
+import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve, isAbsolute } from 'node:path'
+import { parseArgs } from 'node:util'
+import type { Bank } from '../src/types.ts'
+import { parseMarkdown } from './parse.ts'
+
+/** 代號會變成題目 ID 的開頭，改了會和舊的練習紀錄對不起來。 */
+const SOURCES = [
+  { code: 'work', label: '工作經歷', file: 'job-search/interview-qa.md' },
+  { code: 'resume', label: '履歷', file: 'job-search/interview-qa-resume.md' },
+  { code: 'trends', label: '近期前端題', file: 'job-search/interview-qa-trends.md' },
+  { code: 'ai', label: 'AI', file: 'agent-learning/03-interview-qa.md' },
+]
+
+const repo = realpathSync(join(import.meta.dirname, '..'))
+/** repo 裡唯一可以放題庫的位置，已列在 .gitignore。 */
+const dataDir = join(repo, 'data')
+
+const { values } = parseArgs({
+  options: {
+    from: { type: 'string', default: join(repo, '..', 'career-prep') },
+    out: { type: 'string', default: join(dataDir, 'bank.json') },
+  },
+})
+
+function stop(message: string): never {
+  console.error(`\n✗ ${message}\n沒有產生檔案。`)
+  process.exit(1)
+}
+
+/** 解析 symlink 後的真實位置；檔案還不存在時，往上找到存在的資料夾為止。 */
+function realTarget(path: string): string {
+  const full = resolve(path)
+  if (existsSync(full)) return realpathSync(full)
+  const parent = dirname(full)
+  return parent === full ? full : join(realTarget(parent), basename(full))
+}
+
+function isInside(path: string, folder: string): boolean {
+  const rel = relative(folder, path)
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
+}
+
+const from = resolve(values.from)
+if (!existsSync(from)) stop(`找不到題庫資料夾：${from}\n可以用 --from <路徑> 指定。`)
+const out = realTarget(values.out)
+if (isInside(out, repo) && !isInside(out, dataDir)) {
+  stop(`題庫含個人資訊，在 repo 裡只能放 data/：${out}`)
+}
+if (isInside(out, realpathSync(from))) stop(`題庫原稿資料夾只能讀，不能寫入：${out}`)
+
+const questions: Bank['questions'] = []
+let failed = 0
+for (const { code, label, file } of SOURCES) {
+  const path = join(from, file)
+  if (!existsSync(path)) stop(`找不到檔案：${path}`)
+  const result = parseMarkdown(readFileSync(path, 'utf8'), code)
+  for (const e of result.errors) console.error(`${file}:${e.line}  ${e.message}`)
+  failed += result.errors.length
+  questions.push(...result.questions)
+  const count = (key: 'pending' | 'priority') => result.questions.filter((q) => q[key]).length
+  console.log(`${label}：${result.questions.length} 題，待補 ${count('pending')}，優先 ${count('priority')}`)
+}
+if (failed) stop(`有 ${failed} 個地方看不懂，請照上面的檔名和行號修正。`)
+
+const bank: Bank = {
+  format: 'interview-drill-bank',
+  version: 1,
+  generatedAt: new Date().toISOString(),
+  sources: SOURCES.map(({ code, label }) => ({ code, label })),
+  questions,
+}
+mkdirSync(dirname(out), { recursive: true })
+// 先寫暫存檔再改名，中途失敗也不會弄壞舊的題庫
+writeFileSync(`${out}.tmp`, JSON.stringify(bank, null, 2))
+renameSync(`${out}.tmp`, out)
+console.log(`\n✓ 共 ${questions.length} 題，已寫入 ${out}`)
