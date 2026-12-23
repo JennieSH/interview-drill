@@ -1,72 +1,144 @@
 import type { Stored } from '../lib/db.ts'
-import { latestAttempts } from '../lib/select.ts'
-import type { Lang, Question } from '../types.ts'
-import { Inline, LEVEL_LABEL, Tags } from './ui.tsx'
+import { groupQuestions } from '../lib/group.ts'
+import { countLevels, latestAttempts, pickRound, type Level } from '../lib/select.ts'
+import type { Settings } from '../lib/settings.ts'
+import type { Question } from '../types.ts'
+import { LevelStats } from './Levels.tsx'
+import { Choice, Inline, LEVEL_LABEL, Tags } from './ui.tsx'
+
+export interface ListFilter {
+  query: string
+  /** 來源代號，空字串代表全部 */
+  source: string
+  level: Level | null
+  priority: boolean
+}
+
+export const NO_FILTER: ListFilter = {
+  query: '',
+  source: '',
+  level: null,
+  priority: false,
+}
 
 export function ListPage(props: {
   stored: Stored
-  lang: Lang
-  query: string
-  onQuery: (query: string) => void
+  settings: Settings
+  onSettings: (change: Partial<Settings>) => void
+  filter: ListFilter
+  onFilter: (filter: ListFilter) => void
   onStart: (questions: Question[]) => void
 }) {
-  const { query } = props
+  const { filter, settings } = props
   const { bank, attempts } = props.stored
   if (!bank) return <p className="empty">匯入題庫後，這裡會列出所有題目。</p>
 
+  const set = (change: Partial<ListFilter>) => props.onFilter({ ...filter, ...change })
   const latest = latestAttempts(attempts)
-  const text = query.trim().toLowerCase()
-  const matches = bank.questions.filter((q) =>
-    `${q.title.zh}\n${q.title.en}`.toLowerCase().includes(text),
+  const levelOf = (q: Question): Level => latest.get(q.id)?.rating ?? 'new'
+  const text = filter.query.trim().toLowerCase()
+  const inScope = bank.questions.filter(
+    (q) =>
+      `${q.title.zh}\n${q.title.en}`.toLowerCase().includes(text) &&
+      (!filter.source || q.source === filter.source) &&
+      (!filter.priority || q.priority),
   )
-  const other = props.lang === 'en' ? 'zh' : 'en'
+  const matches = filter.level ? inScope.filter((q) => levelOf(q) === filter.level) : inScope
+  const count = settings.size ? Math.min(settings.size, matches.length) : matches.length
+  const filtered = matches.length < bank.questions.length
 
   return (
     <>
-      <input
-        type="search"
-        className="search"
-        placeholder="搜尋題目"
-        aria-label="搜尋題目"
-        value={query}
-        onChange={(e) => props.onQuery(e.target.value)}
+      <div className="filters">
+        <input
+          type="search"
+          className="search"
+          placeholder="搜尋題目"
+          aria-label="搜尋題目"
+          value={filter.query}
+          onChange={(e) => set({ query: e.target.value })}
+        />
+        <Choice
+          label="題目語言"
+          options={[
+            ['en', 'EN'],
+            ['zh', '中'],
+          ]}
+          value={settings.lang}
+          onChange={(lang) => props.onSettings({ lang })}
+        />
+        <select
+          aria-label="題庫"
+          value={filter.source}
+          onChange={(e) => set({ source: e.target.value })}
+        >
+          <option value="">全部題庫</option>
+          {bank.sources.map((s) => (
+            <option key={s.code} value={s.code}>
+              {s.label}
+            </option>
+          ))}
+        </select>
+        <button
+          className="chip"
+          aria-pressed={filter.priority}
+          onClick={() => set({ priority: !filter.priority })}
+        >
+          只看優先
+        </button>
+      </div>
+      <LevelStats
+        counts={countLevels(inScope, latest)}
+        selected={filter.level}
+        onSelect={(level) => set({ level })}
       />
-      {matches.length === 0 && <p className="empty">沒有符合「{query}」的題目。</p>}
-      {bank.sources.map((source) => {
-        const questions = matches.filter((q) => q.source === source.code)
-        if (!questions.length) return null
-        return (
-          <section key={source.code}>
-            <h2>
-              {source.label} <small>{questions.length} 題</small>
-            </h2>
-            <ul className="questions">
-              {questions.map((q) => {
-                const level = latest.get(q.id)?.rating ?? 'new'
-                return (
-                  <li key={q.id}>
-                    <button onClick={() => props.onStart([q])}>
-                      <span className="dot" data-level={level} />
-                      <span className="question-text">
-                        <span>
-                          <Inline text={q.title[props.lang]} />
+
+      {matches.length === 0 && <p className="empty">沒有符合條件的題目。</p>}
+      {groupQuestions(bank, matches).map(({ source, categories }) => (
+        <section key={source.code} className="list-source">
+          <h1>{source.label}</h1>
+          {categories.map((category) => (
+            <section key={category.key}>
+              <h2>
+                {category.name} <small>{category.questions.length}</small>
+              </h2>
+              <ul className="questions">
+                {category.questions.map((q) => {
+                  const level = levelOf(q)
+                  return (
+                    <li key={q.id}>
+                      <button data-level={level} onClick={() => props.onStart([q])}>
+                        <span className="question-text" lang={settings.lang === 'zh' ? 'zh-Hant' : 'en'}>
+                          <Inline text={q.title[settings.lang]} /> <Tags question={q} />
                         </span>
-                        <small>
-                          <Inline text={q.title[other]} />
-                        </small>
-                      </span>
-                      <span className="question-meta">
-                        <Tags question={q} />
-                        {LEVEL_LABEL[level]}
-                      </span>
-                    </button>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
-        )
-      })}
+                        <span className={level === 'new' ? 'sr-only' : 'level'}>{LEVEL_LABEL[level]}</span>
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          ))}
+        </section>
+      ))}
+
+      <div className="start-bar">
+        <p>
+          {filtered ? '符合' : '全部'} {matches.length} 題
+          {filtered && (
+            <button className="link" onClick={() => props.onFilter(NO_FILTER)}>
+              清除篩選
+            </button>
+          )}
+        </p>
+        <button
+          className="primary"
+          disabled={count === 0}
+          onClick={() => props.onStart(pickRound(matches, attempts, settings.size || Infinity))}
+        >
+          {count ? `練習 ${count} 題` : '沒有題目'}
+        </button>
+      </div>
     </>
   )
 }

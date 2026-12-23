@@ -25,7 +25,7 @@ h1 { font-size: 1.25rem; line-height: 1.4; }
 h2 { font-size: 1.05rem; line-height: 1.5; }
 small { font-size: 0.85rem; color: var(--muted); font-weight: 400; }
 
-button, input { font: inherit; color: inherit; }
+button, input, select { font: inherit; color: inherit; }
 button {
   border: 0;
   background: none;
@@ -93,7 +93,6 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .levels dd { font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 [data-level='again'] { --level: var(--again); }
 [data-level='new'] { --level: transparent; }
-.levels [data-level='new'] dt::before, .dot[data-level='new'] { box-shadow: inset 0 0 0 1.5px var(--muted); }
 [data-level='ok'] { --level: var(--ok); }
 [data-level='good'] { --level: var(--good); }
 
@@ -101,7 +100,6 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .choice button { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.6rem; color: var(--muted); }
 .choice [aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); font-weight: 600; }
 
-.setup .options { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
 
 /* 固定在底部，選到再下面的分類也看得到 */
 .start-bar {
@@ -117,49 +115,78 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   border-top: 1px solid var(--line);
 }
 .start-bar p { color: var(--muted); font-size: 0.9rem; }
+.start-bar .link { margin-left: 0.35rem; }
 .start-bar .primary { flex: none; }
 .page:has(.start-bar) { padding-bottom: var(--tabs); }
 
-.section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.25rem; }
-.check { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
-.group { border: 0; margin: 1.25rem 0 0; padding: 0; min-width: 0; }
-.group legend { padding: 0; font-weight: 600; }
-.category {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  padding: 0.7rem 0;
-  border-bottom: 1px solid var(--line);
-  cursor: pointer;
-}
-.category-levels { color: var(--muted); font-size: 0.85rem; text-align: right; }
-.bar { grid-column: 2 / -1; display: flex; gap: 2px; height: 4px; border-radius: 2px; background: var(--line); }
-.bar i { flex-basis: 0; border-radius: 2px; background: var(--level); }
+.section-head { display: flex; align-items: center; justify-content: space-between; margin-top: 2rem; }
 
-.search {
-  width: 100%;
-  min-height: 3rem;
-  margin-bottom: 1.5rem;
-  padding: 0 1rem;
+/* 熟練度：首頁是統計，題目頁可以點來篩選 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.stats > * { display: flex; flex-direction: column; align-items: center; padding: 0.7rem 0.25rem 0.6rem; border-radius: 0.75rem; }
+.stats b { font-size: 1.5rem; line-height: 1.2; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--level); }
+.stats [data-level='new'] b { color: var(--ink); }
+.stats span { font-size: 0.85rem; color: var(--muted); }
+.stats [aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+
+.chip { min-height: 2.75rem; padding: 0 0.9rem; border-radius: 0.6rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); white-space: nowrap; }
+.chip[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 12%, transparent); box-shadow: inset 0 0 0 1.5px var(--accent); color: var(--accent); font-weight: 600; }
+
+.settings { margin-top: 0.75rem; border-radius: 0.75rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.settings summary { display: flex; align-items: center; gap: 0.75rem; min-height: 3.25rem; padding: 0 1rem; cursor: pointer; list-style: none; }
+.settings summary::-webkit-details-marker { display: none; }
+.settings summary::after { content: ''; width: 0.5rem; height: 0.5rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.settings[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.settings-now { flex: 1; text-align: right; color: var(--muted); font-size: 0.9rem; }
+.settings-rows { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.6rem 1rem; padding: 0.25rem 1rem 1rem; }
+.settings-rows .choice { display: flex; background: var(--bg); }
+.settings-rows .choice button { flex: 1; padding: 0; }
+
+.scope { margin-top: 1.25rem; }
+.scope-head { display: flex; align-items: center; justify-content: space-between; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.6rem; }
+.tile { display: flex; flex-direction: column; padding: 0.7rem 0.8rem 0.8rem; border-radius: 0.75rem; text-align: left; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.tile[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.tile-name { font-weight: 600; line-height: 1.4; }
+.tile-count { flex: 1; display: flex; flex-wrap: wrap; align-content: flex-start; column-gap: 0.5rem; margin-bottom: 0.5rem; font-size: 0.85rem; color: var(--muted); }
+.tile-count span { color: var(--level); white-space: nowrap; }
+.bar { display: flex; width: 100%; height: 4px; gap: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.bar i { flex-basis: 0; background: var(--level); }
+
+/* 題目列表 */
+.filters { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; margin-bottom: 0.75rem; }
+.filters .choice { display: flex; }
+.filters .choice button { flex: 1; }
+.filters select {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0 2rem 0 0.9rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: var(--surface);
+  appearance: none;
+  background:
+    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 1.15rem center / 0.35rem 0.35rem no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 0.8rem center / 0.35rem 0.35rem no-repeat,
+    var(--surface);
 }
-.questions { list-style: none; }
-.questions button {
-  display: flex;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.75rem 0;
-  border-bottom: 1px solid var(--line);
-  text-align: left;
-}
-.dot { flex: none; width: 0.6rem; height: 0.6rem; margin-top: 0.55rem; border-radius: 50%; background: var(--level); }
-.question-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.question-text small { display: block; }
-.question-meta { flex: none; font-size: 0.85rem; color: var(--muted); }
-.tag { margin-right: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 0.3rem; font-size: 0.8rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.search { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface); }
+.list-source { margin-top: 2rem; }
+.list-source h2 { margin: 1rem 0 0.5rem; color: var(--muted); font-size: 0.95rem; }
+.questions { list-style: none; border-radius: 0.75rem; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+.questions li + li { border-top: 1px solid var(--line); }
+.questions button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.7rem 1rem; text-align: left; line-height: 1.45; }
+.questions button:focus-visible { outline-offset: -3px; }
+.question-text { flex: 1; min-width: 0; overflow-wrap: break-word; }
+.level { flex: none; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: var(--level); background: color-mix(in srgb, var(--level) 13%, transparent); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.tag { display: inline-block; line-height: 1.4; margin-right: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 0.3rem; font-size: 0.8rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 .tag-pending { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
 
 /* 練習 */
@@ -242,5 +269,6 @@ a { color: var(--accent); }
 @media (hover: hover) {
   .keys { display: block; }
   .ratings kbd { display: inline; }
-  .questions button:hover .question-text > span { color: var(--accent); }
+  .questions button:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
+  .tile:hover, .chip:hover { box-shadow: inset 0 0 0 1.5px var(--accent); }
 }

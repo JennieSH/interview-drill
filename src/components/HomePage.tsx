@@ -1,11 +1,11 @@
 import { daysSinceBackup } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
+import { categoryKey, groupQuestions } from '../lib/group.ts'
 import { countLevels, latestAttempts, LEVELS, pickRound } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
+import { LevelBar, LevelStats } from './Levels.tsx'
 import { Choice, LEVEL_LABEL } from './ui.tsx'
-
-const categoryKey = (q: Question) => `${q.source}/${q.category.zh}`
 
 export function HomePage(props: {
   stored: Stored
@@ -31,10 +31,6 @@ export function HomePage(props: {
 
   const latest = latestAttempts(attempts)
   const inPlay = bank.questions.filter((q) => !settings.priorityOnly || q.priority)
-  const groups = bank.sources.map((source) => ({
-    ...source,
-    categories: [...Map.groupBy(inPlay.filter((q) => q.source === source.code), categoryKey)],
-  }))
   // 分類可能在更新題庫後消失，只看還存在的
   const existing = new Set(bank.questions.map(categoryKey))
   const selected = settings.categories.filter((key) => existing.has(key))
@@ -43,10 +39,12 @@ export function HomePage(props: {
   const count = settings.size ? Math.min(settings.size, pool.length) : pool.length
   const overdue = daysSinceBackup(attempts, lastBackup, Date.now())
 
-  const toggle = (key: string) =>
-    onSettings({
-      categories: selected.includes(key) ? selected.filter((k) => k !== key) : [...selected, key],
-    })
+  /** 全部已選就取消，否則全部選起來。 */
+  const toggle = (keys: string[]) => {
+    const rest = selected.filter((key) => !keys.includes(key))
+    const allSelected = keys.every((key) => selected.includes(key))
+    onSettings({ categories: allSelected ? rest : [...rest, ...keys] })
+  }
 
   return (
     <>
@@ -59,26 +57,30 @@ export function HomePage(props: {
         </p>
       )}
 
-      <section className="setup">
-        <dl className="levels">
-          {LEVELS.map((level) => (
-            <div key={level} data-level={level}>
-              <dt>{LEVEL_LABEL[level]}</dt>
-              <dd>{total[level]}</dd>
-            </div>
-          ))}
-        </dl>
-        <div className="options">
+      <LevelStats counts={total} />
+
+      <details className="settings">
+        <summary>
+          <span>練習設定</span>
+          <span className="settings-now">
+            {settings.size ? `${settings.size} 題` : '不限題數'}・
+            {settings.seconds ? `${settings.seconds} 秒` : '不計時'}・
+            {settings.lang === 'en' ? 'English' : '中文'}
+          </span>
+        </summary>
+        <div className="settings-rows">
+          <span>題數</span>
           <Choice
             label="題數"
             options={[
-              [5, '5 題'],
-              [10, '10 題'],
+              [5, '5'],
+              [10, '10'],
               [0, '不限'],
             ]}
             value={settings.size}
             onChange={(size) => onSettings({ size })}
           />
+          <span>倒數</span>
           <Choice
             label="倒數"
             options={[
@@ -89,6 +91,7 @@ export function HomePage(props: {
             value={settings.seconds}
             onChange={(seconds) => onSettings({ seconds })}
           />
+          <span>語言</span>
           <Choice
             label="語言"
             options={[
@@ -98,66 +101,80 @@ export function HomePage(props: {
             value={settings.lang}
             onChange={(lang) => onSettings({ lang })}
           />
-        </div>
-        {settings.seconds > 0 && (
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={settings.sound}
-              onChange={(e) => onSettings({ sound: e.target.checked })}
-            />
-            時間到播放提示音
-          </label>
-        )}
-      </section>
-
-      <section>
-        <div className="section-head">
-          <h1>範圍</h1>
-          <label className="check">
-            <input
-              type="checkbox"
-              checked={settings.priorityOnly}
-              onChange={(e) => onSettings({ priorityOnly: e.target.checked })}
-            />
-            只練優先題
-          </label>
-          {selected.length > 0 && (
-            <button className="link" onClick={() => onSettings({ categories: [] })}>
-              清除選取
-            </button>
+          {settings.seconds > 0 && (
+            <>
+              <span>提示音</span>
+              <Choice
+                label="時間到的提示音"
+                options={[
+                  ['off', '關閉'],
+                  ['on', '開啟'],
+                ]}
+                value={settings.sound ? 'on' : 'off'}
+                onChange={(value) => onSettings({ sound: value === 'on' })}
+              />
+            </>
           )}
         </div>
-        <p className="hint">沒有選取時，會從全部分類抽題。</p>
-        {groups.map(
-          (group) =>
-            group.categories.length > 0 && (
-              <fieldset key={group.code} className="group">
-                <legend>{group.label}</legend>
-                {group.categories.map(([key, questions]) => {
-                  const levels = countLevels(questions, latest)
-                  const summary = LEVELS.filter((l) => levels[l]).map((l) => `${LEVEL_LABEL[l]} ${levels[l]}`)
-                  return (
-                    <label key={key} className="category">
-                      <input type="checkbox" checked={selected.includes(key)} onChange={() => toggle(key)} />
-                      <span className="category-name">{questions[0]!.category.zh}</span>
-                      <span className="category-levels">{summary.join('・')}</span>
-                      <span className="bar" aria-hidden="true">
-                        {LEVELS.map(
-                          (l) => levels[l] > 0 && <i key={l} data-level={l} style={{ flexGrow: levels[l] }} />,
-                        )}
-                      </span>
-                    </label>
-                  )
-                })}
-              </fieldset>
-            ),
-        )}
-      </section>
+      </details>
+
+      <div className="section-head">
+        <h1>選擇範圍</h1>
+        <button
+          className="chip"
+          aria-pressed={settings.priorityOnly}
+          onClick={() => onSettings({ priorityOnly: !settings.priorityOnly })}
+        >
+          只練優先題
+        </button>
+      </div>
+      {groupQuestions(bank, inPlay).map(({ source, categories }) => {
+        const keys = categories.map((c) => c.key)
+        return (
+          <section key={source.code} className="scope" aria-label={source.label}>
+            <div className="scope-head">
+              <h2>{source.label}</h2>
+              <button className="link" onClick={() => toggle(keys)}>
+                {keys.every((key) => selected.includes(key)) ? '取消全選' : '全選'}
+              </button>
+            </div>
+            <div className="tiles">
+              {categories.map((category) => {
+                const levels = countLevels(category.questions, latest)
+                const practiced = LEVELS.filter((l) => l !== 'new' && levels[l] > 0)
+                return (
+                  <button
+                    key={category.key}
+                    className="tile"
+                    aria-pressed={selected.includes(category.key)}
+                    onClick={() => toggle([category.key])}
+                  >
+                    <span className="tile-name">{category.name}</span>
+                    <span className="tile-count">
+                      {category.questions.length} 題
+                      {practiced.map((l) => (
+                        <span key={l} data-level={l}>
+                          {LEVEL_LABEL[l]} {levels[l]}
+                        </span>
+                      ))}
+                    </span>
+                    <LevelBar counts={levels} />
+                  </button>
+                )
+              })}
+            </div>
+          </section>
+        )
+      })}
 
       <div className="start-bar">
         <p>
-          {selected.length ? `已選 ${selected.length} 個分類` : '全部分類'}，共 {pool.length} 題
+          {selected.length ? `已選 ${selected.length} 類` : '全部分類'}・{pool.length} 題
+          {selected.length > 0 && (
+            <button className="link" onClick={() => onSettings({ categories: [] })}>
+              清除
+            </button>
+          )}
         </p>
         <button
           className="primary"

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { DataPage } from './components/DataPage.tsx'
 import { HomePage } from './components/HomePage.tsx'
-import { ListPage } from './components/ListPage.tsx'
+import { ListPage, NO_FILTER } from './components/ListPage.tsx'
 import { PracticePage } from './components/PracticePage.tsx'
 import { deleteAttempt, loadAll, saveAttempt, saveImport, saveLastBackup, type Stored } from './lib/db.ts'
 import { useSettings } from './lib/settings.ts'
@@ -20,7 +20,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [round, setRound] = useState<{ key: number; questions: Question[] } | null>(null)
   const [settings, setSettings] = useSettings()
-  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
   /** 練習結束後要回到的捲動位置 */
   const returnTo = useRef(0)
 
@@ -113,9 +113,10 @@ export function App() {
         {tab === 'list' && (
           <ListPage
             stored={stored}
-            lang={settings.lang}
-            query={query}
-            onQuery={setQuery}
+            settings={settings}
+            onSettings={setSettings}
+            filter={filter}
+            onFilter={setFilter}
             onStart={start}
           />
         )}
