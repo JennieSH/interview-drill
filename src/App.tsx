@@ -5,6 +5,7 @@ import { ListPage, NO_FILTER } from './components/ListPage.tsx'
 import { PracticePage } from './components/PracticePage.tsx'
 import { deleteAttempt, loadAll, saveAttempt, saveImport, saveLastBackup, type Stored } from './lib/db.ts'
 import { useSettings } from './lib/settings.ts'
+import { useTheme } from './lib/theme.ts'
 import type { Attempt, Question, Rating } from './types.ts'
 
 type Tab = 'home' | 'list' | 'data'
@@ -20,6 +21,7 @@ export function App() {
   const [tab, setTab] = useState<Tab>('home')
   const [round, setRound] = useState<{ key: number; questions: Question[] } | null>(null)
   const [settings, setSettings] = useSettings()
+  const [theme, toggleTheme] = useTheme()
   const [filter, setFilter] = useState(NO_FILTER)
   /** 練習結束後要回到的捲動位置 */
   const returnTo = useRef(0)
@@ -99,6 +101,15 @@ export function App() {
             {label}
           </button>
         ))}
+        <button className="theme" role="switch" aria-checked={theme === 'dark'} aria-label="深色模式" title="深色模式" onClick={toggleTheme}>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            {theme === 'dark' ? (
+              <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
+            ) : (
+              <path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+            )}
+          </svg>
+        </button>
       </nav>
       <main className="page">
         {tab === 'home' && (

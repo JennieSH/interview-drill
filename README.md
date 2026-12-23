@@ -68,6 +68,10 @@ npm run dev
 
 這幾個鍵避開了 Vimium 的預設按鍵，不用另外設定。要換鍵時改 `src/components/PracticePage.tsx` 的 `RATING_KEYS` 和 `LANG_KEY`，以及畫面底部的提示。
 
+## 深色模式
+
+預設跟著系統。按導覽列的太陽或月亮可以切換，選擇會記在這個瀏覽器；切回和系統一樣時，就繼續跟著系統。
+
 ## iPhone
 
 先用 Safari 開啟網站，選「分享 → 加入主畫面」，之後固定從主畫面開啟。Safari 和主畫面的資料可能不互通，所以要在主畫面的 App 裡匯入。
@@ -116,4 +120,5 @@ npm run preview
 | `src/lib/importing.ts` | 檢查匯入檔、列出變動、合併紀錄 |
 | `src/lib/backup.ts` | 備份檔和備份提醒 |
 | `src/lib/db.ts` | IndexedDB 讀寫 |
+| `src/lib/theme.ts` | 深色模式 |
 | `src/components/` | 畫面 |

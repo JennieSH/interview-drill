@@ -1,15 +1,15 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#f5f7f8, #12181b);
-  --surface: light-dark(#fff, #1b2327);
-  --ink: light-dark(#17252a, #e6ecee);
-  --muted: light-dark(#5a6b71, #96a6ac);
-  --line: light-dark(#d7dfe2, #2f3b40);
-  --accent: light-dark(#0d5c63, #6cc3ca);
-  --on-accent: light-dark(#fff, #0c2427);
-  --again: light-dark(#a93226, #f08d80);
-  --ok: light-dark(#7a5200, #e0b354);
-  --good: light-dark(#246a40, #7cc998);
+  --bg: light-dark(#f7f7f8, #111214);
+  --surface: light-dark(#fff, #1b1c1f);
+  --ink: light-dark(#18191c, #ededf0);
+  --muted: light-dark(#5f626a, #a0a3ab);
+  --line: light-dark(#e0e1e5, #303237);
+  --accent: var(--ink);
+  --on-accent: light-dark(#fff, #18191c);
+  --again: light-dark(#b8253f, #ff8f9b);
+  --ok: light-dark(#8f5400, #f0b84a);
+  --good: light-dark(#1c60c2, #82b4ff);
   --tabs: calc(3.25rem + env(safe-area-inset-bottom));
   --mono: ui-monospace, 'SF Mono', Menlo, monospace;
   font: 16px/1.65 -apple-system, BlinkMacSystemFont, 'PingFang TC', 'Noto Sans TC', sans-serif;
@@ -17,6 +17,9 @@
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
 }
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { margin: 0; }
@@ -77,6 +80,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   padding-bottom: env(safe-area-inset-bottom);
 }
 .tabs button { flex: 1; min-height: 3.25rem; color: var(--muted); }
+.tabs .theme { flex: none; display: grid; place-items: center; width: 3.5rem; padding: 0; }
+.theme svg { width: 1.3rem; height: 1.3rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tabs [aria-current] { color: var(--accent); font-weight: 600; box-shadow: inset 0 2px var(--accent); }
 
 .levels { display: flex; gap: 1.75rem; }
@@ -187,7 +192,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .level { flex: none; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: var(--level); background: color-mix(in srgb, var(--level) 13%, transparent); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .tag { display: inline-block; line-height: 1.4; margin-right: 0.35rem; padding: 0.1rem 0.45rem; border-radius: 0.3rem; font-size: 0.8rem; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.tag-pending { color: var(--ok); background: color-mix(in srgb, var(--ok) 14%, transparent); }
+.tag-pending { color: var(--muted); background: none; box-shadow: inset 0 0 0 1px var(--line); }
 
 /* 練習 */
 .practice { padding-top: calc(0.75rem + env(safe-area-inset-top)); padding-bottom: 1.25rem; min-height: 100dvh; display: flex; flex-direction: column; }
@@ -258,8 +263,9 @@ a { color: var(--accent); }
 .facts dt { color: var(--muted); }
 
 @media (min-width: 48rem) {
-  .tabs { position: static; justify-content: center; gap: 1rem; border: 0; border-bottom: 1px solid var(--line); }
+  .tabs { position: relative; inset: auto; justify-content: center; gap: 1rem; border: 0; border-bottom: 1px solid var(--line); }
   .tabs button { flex: none; padding: 0 1.25rem; }
+  .tabs .theme { position: absolute; right: 1rem; }
   .tabs [aria-current] { box-shadow: inset 0 -2px var(--accent); }
   .page { padding-top: 2rem; padding-bottom: 3rem; }
   .page:has(.start-bar) { padding-bottom: 0; }
