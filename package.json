@@ -1,6 +1,7 @@
 {
   "name": "interview-drill",
   "private": true,
+  "license": "MIT",
   "version": "1.0.0",
   "type": "module",
   "engines": {
@@ -13,6 +14,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "convert": "node scripts/convert.ts",
+    "convert:example": "node scripts/convert.ts --config example/sources.json --out data/example-bank.json",
     "practice": "vitest --config practice/vitest.config.ts",
     "practice:solutions": "PRACTICE=solutions vitest run --config practice/vitest.config.ts"
   },

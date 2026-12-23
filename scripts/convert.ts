@@ -3,14 +3,7 @@ import { basename, dirname, join, relative, resolve, isAbsolute } from 'node:pat
 import { parseArgs } from 'node:util'
 import type { Bank } from '../src/types.ts'
 import { parseMarkdown } from './parse.ts'
-
-/** 代號會變成題目 ID 的開頭，改了會和舊的練習紀錄對不起來。 */
-const SOURCES = [
-  { code: 'work', label: '工作經歷', file: 'job-search/interview-qa.md' },
-  { code: 'resume', label: '履歷', file: 'job-search/interview-qa-resume.md' },
-  { code: 'trends', label: '近期前端題', file: 'job-search/interview-qa-trends.md' },
-  { code: 'ai', label: 'AI', file: 'agent-learning/03-interview-qa.md' },
-]
+import { readSources, type SourcesConfig } from './sources.ts'
 
 const repo = realpathSync(join(import.meta.dirname, '..'))
 /** repo 裡唯一可以放題庫的位置，已列在 .gitignore。 */
@@ -18,7 +11,7 @@ const dataDir = join(repo, 'data')
 
 const { values } = parseArgs({
   options: {
-    from: { type: 'string', default: join(repo, '..', 'career-prep') },
+    config: { type: 'string', default: join(dataDir, 'sources.json') },
     out: { type: 'string', default: join(dataDir, 'bank.json') },
   },
 })
@@ -41,8 +34,21 @@ function isInside(path: string, folder: string): boolean {
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel))
 }
 
-const from = resolve(values.from)
-if (!existsSync(from)) stop(`找不到題庫資料夾：${from}\n可以用 --from <路徑> 指定。`)
+function loadConfig(): SourcesConfig {
+  const path = resolve(values.config)
+  // 不自動改用範例，否則範例會蓋掉原本的題庫
+  if (!existsSync(path)) {
+    stop(`找不到題庫設定：${path}\n把 example/sources.json 複製過去再修改，或先用 npm run convert:example 試試看。`)
+  }
+  try {
+    return readSources(path)
+  } catch (e) {
+    stop((e as Error).message)
+  }
+}
+
+const { folder: from, sources } = loadConfig()
+if (!existsSync(from)) stop(`找不到題庫資料夾：${from}`)
 const out = realTarget(values.out)
 if (isInside(out, repo) && !isInside(out, dataDir)) {
   stop(`題庫含個人資訊，在 repo 裡只能放 data/：${out}`)
@@ -51,7 +57,7 @@ if (isInside(out, realpathSync(from))) stop(`題庫原稿資料夾只能讀，�
 
 const questions: Bank['questions'] = []
 let failed = 0
-for (const { code, label, file } of SOURCES) {
+for (const { code, label, file } of sources) {
   const path = join(from, file)
   if (!existsSync(path)) stop(`找不到檔案：${path}`)
   const result = parseMarkdown(readFileSync(path, 'utf8'), code)
@@ -67,7 +73,7 @@ const bank: Bank = {
   format: 'interview-drill-bank',
   version: 1,
   generatedAt: new Date().toISOString(),
-  sources: SOURCES.map(({ code, label }) => ({ code, label })),
+  sources: sources.map(({ code, label }) => ({ code, label })),
   questions,
 }
 mkdirSync(dirname(out), { recursive: true })
