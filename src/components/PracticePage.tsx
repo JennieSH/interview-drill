@@ -1,71 +1,129 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Settings } from '../lib/settings.ts'
-import type { Question, Rating } from '../types.ts'
+import { playBeep, prepareSound } from '../lib/sound.ts'
+import type { Attempt, Question, Rating } from '../types.ts'
 import { Answer, Choice, Inline, LEVEL_LABEL, Prose, Tags } from './ui.tsx'
-import { Timer } from './Timer.tsx'
+import { elapsedSeconds, formatTime, Timer } from './Timer.tsx'
 
 const RATINGS: Rating[] = ['again', 'ok', 'good']
+/** 避開 Vimium 的預設按鍵（數字是次數、L 是向右捲動），換鍵前先查它有沒有用到。 */
+const RATING_KEYS = ['Q', 'W', 'E']
+const LANG_KEY = 'C'
+/** 剛翻開答案的這段時間內不接受點擊自評，避免連點兩下直接評分。 */
+const TAP_GUARD_MS = 500
 
 interface Props {
   questions: Question[]
   settings: Settings
   error: string
   onSettings: (change: Partial<Settings>) => void
-  onRate: (question: Question, rating: Rating) => Promise<boolean>
+  /** 沒有存成功時回傳 null */
+  onRate: (question: Question, rating: Rating) => Promise<Attempt | null>
+  onUndo: (attempt: Attempt) => Promise<boolean>
   onRestart: (questions: Question[]) => void
   onExit: () => void
 }
 
 export function PracticePage(props: Props) {
-  const [ratings, setRatings] = useState<Rating[]>([])
-  const question = props.questions[ratings.length]
+  const [done, setDone] = useState<Attempt[]>([])
+  /** 復原後回到的題目，直接顯示答案，讓使用者重新自評。 */
+  const [reopened, setReopened] = useState(false)
+  const question = props.questions[done.length]
+  const last = done.at(-1)
 
-  if (!question) return <Summary {...props} ratings={ratings} />
+  const undo = async () => {
+    if (!last || !(await props.onUndo(last))) return
+    setDone(done.slice(0, -1))
+    setReopened(true)
+    window.scrollTo(0, 0)
+  }
+  const undoBar = last && (
+    <p className="undo">
+      上一題自評：{LEVEL_LABEL[last.rating]}
+      <button className="link" onClick={() => void undo()}>
+        復原
+      </button>
+    </p>
+  )
+
+  if (!question) return <Summary {...props} done={done} undoBar={undoBar} />
   return (
     <Card
       key={question.id}
       {...props}
       question={question}
-      number={ratings.length + 1}
-      onRated={(rating) => {
-        setRatings([...ratings, rating])
+      number={done.length + 1}
+      reopened={reopened}
+      undoBar={undoBar}
+      onRated={(attempt) => {
+        setDone([...done, attempt])
+        setReopened(false)
         window.scrollTo(0, 0)
       }}
     />
   )
 }
 
-function Card(
-  props: Props & { question: Question; number: number; onRated: (rating: Rating) => void },
-) {
+interface CardProps extends Props {
+  question: Question
+  number: number
+  reopened: boolean
+  undoBar: ReactNode
+  onRated: (attempt: Attempt) => void
+}
+
+function Card(props: CardProps) {
   const { question, settings, onSettings } = props
   const { lang } = settings
   const [startedAt, setStartedAt] = useState<number | null>(null)
-  /** 0：還沒看答案。1：看了主答案。之後每看一個追問的答案加一。 */
-  const [shown, setShown] = useState(0)
+  const [used, setUsed] = useState<number | null>(null)
+  /** 0：只有題目。1：主答案。之後每個追問佔兩步：先看題目，再看答案。 */
+  const [step, setStep] = useState(props.reopened ? 1 : 0)
+  const steppedAt = useRef(0)
   const saving = useRef(false)
+  const newestFollowup = useRef<HTMLElement>(null)
 
   const variants = question.extras.filter((e) => e.kind === 'variant')
   const followups = question.extras.filter((e) => e.kind === 'followup')
-  const timing = settings.seconds > 0
-  const canStart = timing && startedAt === null && shown === 0
-  const canReveal = shown <= followups.length
+  const visibleFollowups = Math.floor(step / 2)
+  const canStart = settings.seconds > 0 && startedAt === null && step === 0
+  const nextLabel =
+    step === 0
+      ? '看答案'
+      : step % 2 === 0
+        ? '看追問的答案'
+        : visibleFollowups < followups.length
+          ? `看追問（${visibleFollowups + 1} / ${followups.length}）`
+          : null
 
-  const advance = () => {
-    if (canStart) setStartedAt(Date.now())
-    else if (canReveal) setShown(shown + 1)
+  useEffect(() => {
+    // 答案可能很長，新出現的追問和它的答案都要捲到看得見的地方
+    if (step >= 2) newestFollowup.current?.scrollIntoView({ block: 'start' })
+  }, [step])
+
+  const start = () => {
+    if (settings.sound) prepareSound()
+    setStartedAt(Date.now())
+  }
+  const next = () => {
+    if (!nextLabel) return
+    if (step === 0 && startedAt !== null) setUsed(elapsedSeconds(startedAt, Date.now()))
+    steppedAt.current = performance.now()
+    setStep(step + 1)
   }
   const rate = async (rating: Rating) => {
-    if (shown === 0 || saving.current) return
+    if (step === 0 || saving.current) return
     saving.current = true
-    if (await props.onRate(question, rating)) props.onRated(rating)
+    const attempt = await props.onRate(question, rating)
     saving.current = false
+    if (attempt) props.onRated(attempt)
   }
 
   useKeys((key) => {
-    if (key === ' ') advance()
-    else if (key === 'l') onSettings({ lang: lang === 'en' ? 'zh' : 'en' })
-    else if (key === '1' || key === '2' || key === '3') void rate(RATINGS[Number(key) - 1]!)
+    const rating = RATINGS[RATING_KEYS.findIndex((k) => key === `Key${k}`)]
+    if (key === 'Space') canStart ? start() : next()
+    else if (key === `Key${LANG_KEY}`) onSettings({ lang: lang === 'en' ? 'zh' : 'en' })
+    else if (rating) void rate(rating)
     else return false
     return true
   })
@@ -89,6 +147,7 @@ function Card(
           onChange={(value) => onSettings({ lang: value })}
         />
       </header>
+      {step === 0 && props.undoBar}
 
       <article>
         <p className="meta">
@@ -99,10 +158,22 @@ function Card(
         </h1>
         {question.blocks.map((b, i) => b.type === 'prompt' && <Prose key={i} md={b.md} />)}
 
-        {startedAt !== null && shown === 0 && <Timer startedAt={startedAt} seconds={settings.seconds} />}
+        {startedAt !== null && step === 0 && (
+          <Timer
+            startedAt={startedAt}
+            seconds={settings.seconds}
+            onOver={() => settings.sound && playBeep()}
+          />
+        )}
 
-        {shown > 0 && (
+        {step > 0 && (
           <section className="answer">
+            {used !== null && (
+              <p className="used" data-over={used > settings.seconds}>
+                用時 {formatTime(used)} / {formatTime(settings.seconds)}
+                {used > settings.seconds && `，超時 ${formatTime(used - settings.seconds)}`}
+              </p>
+            )}
             <Answer blocks={question.blocks} lang={lang} />
             {variants.map((v, i) => (
               <section key={i}>
@@ -115,58 +186,68 @@ function Card(
           </section>
         )}
 
-        {followups.slice(0, shown).map((f, i) => (
-          <section key={i} className="followup">
+        {followups.slice(0, visibleFollowups).map((f, i) => (
+          <section
+            key={i}
+            className="followup"
+            ref={i === visibleFollowups - 1 ? newestFollowup : undefined}
+          >
             <p className="meta">
               追問 {i + 1} / {followups.length}
             </p>
             <h2>
               <Inline text={f.title[lang]} />
             </h2>
-            {shown > i + 1 && <Answer blocks={f.blocks} lang={lang} />}
+            {step >= 2 * i + 3 && <Answer blocks={f.blocks} lang={lang} />}
           </section>
         ))}
       </article>
 
       <footer className="actions">
         {props.error && <p className="alert">{props.error}</p>}
-        {canStart && (
-          <button className="primary" onClick={advance}>
-            開始倒數
-          </button>
-        )}
-        {canReveal && (
-          <button className={canStart || shown > 0 ? 'secondary' : 'primary'} onClick={() => setShown(shown + 1)}>
-            {shown === 0 ? '看答案' : '看追問的答案'}
-          </button>
-        )}
-        {shown > 0 && (
+        {step > 0 && (
           <div className="ratings" role="group" aria-label="自評">
             {RATINGS.map((rating, i) => (
-              <button key={rating} data-level={rating} onClick={() => void rate(rating)}>
-                {LEVEL_LABEL[rating]} <kbd>{i + 1}</kbd>
+              <button
+                key={rating}
+                data-level={rating}
+                onClick={() => {
+                  if (performance.now() - steppedAt.current > TAP_GUARD_MS) void rate(rating)
+                }}
+              >
+                {LEVEL_LABEL[rating]} <kbd>{RATING_KEYS[i]}</kbd>
               </button>
             ))}
           </div>
         )}
+        {canStart && (
+          <button className="primary" onClick={start}>
+            開始倒數
+          </button>
+        )}
+        {nextLabel && (
+          <button className={canStart || step > 0 ? 'secondary' : 'primary'} onClick={next}>
+            {nextLabel}
+          </button>
+        )}
         <p className="keys">
-          <kbd>空白鍵</kbd> 下一步　<kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 自評　<kbd>L</kbd> 切換語言
+          <kbd>空白鍵</kbd> 下一步　<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> 自評　<kbd>C</kbd> 切換語言
         </p>
       </footer>
     </main>
   )
 }
 
-function Summary(props: Props & { ratings: Rating[] }) {
-  const weak = props.questions.filter((_, i) => props.ratings[i] === 'again')
+function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
+  const weak = props.questions.filter((_, i) => props.done[i]?.rating === 'again')
   return (
-    <main className="page">
+    <main className="page summary">
       <h1>這輪練了 {props.questions.length} 題</h1>
       <dl className="levels">
         {RATINGS.map((rating) => (
           <div key={rating} data-level={rating}>
             <dt>{LEVEL_LABEL[rating]}</dt>
-            <dd>{props.ratings.filter((r) => r === rating).length}</dd>
+            <dd>{props.done.filter((a) => a.rating === rating).length}</dd>
           </div>
         ))}
       </dl>
@@ -183,6 +264,7 @@ function Summary(props: Props & { ratings: Rating[] }) {
         </section>
       )}
       <div className="actions">
+        {props.error && <p className="alert">{props.error}</p>}
         {weak.length > 0 && (
           <button className="secondary" onClick={() => props.onRestart(weak)}>
             再練這 {weak.length} 題
@@ -191,11 +273,13 @@ function Summary(props: Props & { ratings: Rating[] }) {
         <button className="primary" onClick={props.onExit}>
           完成
         </button>
+        {props.undoBar}
       </div>
     </main>
   )
 }
 
+/** 用 code（鍵盤位置）而不是 key（輸入的字）：開著注音時，按 Q 的 key 會是「ㄆ」。 */
 function useKeys(handle: (key: string) => boolean) {
   const latest = useRef(handle)
   useEffect(() => {
@@ -203,10 +287,10 @@ function useKeys(handle: (key: string) => boolean) {
   })
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return
+      if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.isComposing) return
       // 用 Tab 移到按鈕上時，空白鍵要按那顆按鈕
-      if (e.key === ' ' && (e.target as Element).matches('button, a')) return
-      if (latest.current(e.key.toLowerCase())) e.preventDefault()
+      if (e.code === 'Space' && (e.target as Element).matches('button, a')) return
+      if (latest.current(e.code)) e.preventDefault()
     }
     // 用滑鼠按過的按鈕會留著焦點，讓它放開，空白鍵才會是「下一步」
     const onClick = (e: MouseEvent) => {

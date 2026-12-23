@@ -7,13 +7,15 @@ export interface Settings {
   seconds: 0 | 60 | 120
   /** 一輪的題數，0 代表不限 */
   size: 0 | 5 | 10
+  /** 時間到時播放提示音 */
+  sound: boolean
   priorityOnly: boolean
   /** 選取的分類；空的代表全部 */
   categories: string[]
 }
 
 const KEY = 'interview-drill-settings'
-const DEFAULTS: Settings = { lang: 'en', seconds: 120, size: 5, priorityOnly: false, categories: [] }
+const DEFAULTS: Settings = { lang: 'en', seconds: 120, size: 5, sound: false, priorityOnly: false, categories: [] }
 
 function load(): Settings {
   try {

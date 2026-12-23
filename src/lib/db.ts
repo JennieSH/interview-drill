@@ -59,6 +59,9 @@ export async function loadAll(): Promise<Stored> {
 
 export const saveAttempt = (attempt: Attempt) => write((attempts) => void attempts.put(attempt))
 
+/** 只用來復原剛按下的自評。 */
+export const deleteAttempt = (id: string) => write((attempts) => void attempts.delete(id))
+
 export const saveLastBackup = (state: BackupState) =>
   write((_, kv) => void kv.put(state, 'lastBackup'))
 

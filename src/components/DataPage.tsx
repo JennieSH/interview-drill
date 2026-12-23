@@ -13,12 +13,13 @@ const isIphoneSafari = () =>
 
 export function DataPage(props: {
   stored: Stored
+  onPractice: () => void
   onImport: (plan: ImportPlan) => Promise<void>
   onBackedUp: (state: BackupState) => Promise<void>
 }) {
   const { bank, attempts, lastBackup } = props.stored
   const [plan, setPlan] = useState<ImportPlan | null>(null)
-  const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null)
+  const [message, setMessage] = useState<{ error: boolean; text: string; imported?: boolean } | null>(null)
 
   const attemptTo = async (action: () => Promise<string | null>) => {
     setMessage(null)
@@ -49,7 +50,8 @@ export function DataPage(props: {
       setPlan(null)
       // 請瀏覽器不要在空間不足時自動清掉資料；被拒絕也不影響使用
       void navigator.storage?.persist?.()
-      return '匯入完成。'
+      setMessage({ error: false, text: '匯入完成。', imported: true })
+      return null
     })
 
   const backUp = () =>
@@ -71,6 +73,11 @@ export function DataPage(props: {
       {message && (
         <p className={message.error ? 'alert' : 'success'} role="status">
           {message.text}
+          {message.imported && bank && (
+            <button className="link" onClick={props.onPractice}>
+              開始練習
+            </button>
+          )}
         </p>
       )}
 

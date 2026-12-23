@@ -5,7 +5,7 @@ export const REMIND_AFTER_DAYS = 7
 
 export interface BackupState {
   at: number
-  /** 備份當下的紀錄筆數。紀錄只增不減，所以筆數變多就代表有新紀錄。 */
+  /** 備份當下的紀錄筆數。備份過的紀錄不會被刪除，所以筆數變多就代表有新紀錄。 */
   count: number
 }
 

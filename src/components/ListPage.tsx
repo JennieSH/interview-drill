@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import type { Stored } from '../lib/db.ts'
 import { latestAttempts } from '../lib/select.ts'
 import type { Lang, Question } from '../types.ts'
@@ -7,9 +6,11 @@ import { Inline, LEVEL_LABEL, Tags } from './ui.tsx'
 export function ListPage(props: {
   stored: Stored
   lang: Lang
+  query: string
+  onQuery: (query: string) => void
   onStart: (questions: Question[]) => void
 }) {
-  const [query, setQuery] = useState('')
+  const { query } = props
   const { bank, attempts } = props.stored
   if (!bank) return <p className="empty">匯入題庫後，這裡會列出所有題目。</p>
 
@@ -28,7 +29,7 @@ export function ListPage(props: {
         placeholder="搜尋題目"
         aria-label="搜尋題目"
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
+        onChange={(e) => props.onQuery(e.target.value)}
       />
       {matches.length === 0 && <p className="empty">沒有符合「{query}」的題目。</p>}
       {bank.sources.map((source) => {

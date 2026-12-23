@@ -99,13 +99,16 @@ export function HomePage(props: {
             onChange={(lang) => onSettings({ lang })}
           />
         </div>
-        <button
-          className="primary"
-          disabled={count === 0}
-          onClick={() => props.onStart(pickRound(pool, attempts, settings.size || Infinity))}
-        >
-          {count ? `開始練習 ${count} 題` : '這個範圍沒有題目'}
-        </button>
+        {settings.seconds > 0 && (
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={settings.sound}
+              onChange={(e) => onSettings({ sound: e.target.checked })}
+            />
+            時間到播放提示音
+          </label>
+        )}
       </section>
 
       <section>
@@ -125,7 +128,7 @@ export function HomePage(props: {
             </button>
           )}
         </div>
-        <p className="hint">{selected.length ? `已選 ${selected.length} 個分類` : '沒有選取時，會從全部分類抽題。'}</p>
+        <p className="hint">沒有選取時，會從全部分類抽題。</p>
         {groups.map(
           (group) =>
             group.categories.length > 0 && (
@@ -151,6 +154,19 @@ export function HomePage(props: {
             ),
         )}
       </section>
+
+      <div className="start-bar">
+        <p>
+          {selected.length ? `已選 ${selected.length} 個分類` : '全部分類'}，共 {pool.length} 題
+        </p>
+        <button
+          className="primary"
+          disabled={count === 0}
+          onClick={() => props.onStart(pickRound(pool, attempts, settings.size || Infinity))}
+        >
+          {count ? `開始練習 ${count} 題` : '沒有題目'}
+        </button>
+      </div>
     </>
   )
 }
