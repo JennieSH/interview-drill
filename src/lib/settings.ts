@@ -14,8 +14,9 @@ export interface Settings {
   categories: string[]
 }
 
-const KEY = 'interview-drill-settings'
-const DEFAULTS: Settings = { lang: 'en', seconds: 120, size: 5, sound: false, priorityOnly: false, categories: [] }
+// 改預設值時把版本加一，已存過設定的瀏覽器才會套用新的預設
+const KEY = 'interview-drill-settings-2'
+const DEFAULTS: Settings = { lang: 'zh', seconds: 0, size: 5, sound: false, priorityOnly: false, categories: [] }
 
 function load(): Settings {
   try {
