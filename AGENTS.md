@@ -1,6 +1,6 @@
 # 給 AI 工具的說明
 
-用途、指令、題目格式和程式結構都在 [README.md](README.md)，先讀它。這裡只寫容易做錯的事。
+用途在 [README.md](README.md)，指令、題目格式和程式結構在 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)，先讀這兩份。這裡只寫容易做錯的事。
 
 ## 個人資料
 
@@ -16,7 +16,7 @@
 ## 把筆記整理成題庫
 
 - 使用者的原稿預設只能讀。要修改或新增檔案，先問過使用者。
-- 照 README 的題目格式，並參考 `example/`。每題都要有中文和英文答案。
+- 照 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#question-format) 的題目格式，並參考 `example/`。每題都要有中文和英文答案。
 - 不要編造經歷、數字或成果。不確定的地方寫【確認】，網站會標示「待補」。
 - 用 `npm run convert` 檢查格式，照錯誤訊息的行號修正。
 
