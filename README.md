@@ -85,20 +85,25 @@ Edit your notes, build the question bank file again, and import it the same way.
 
 ## FAQ
 
-**Why is the app empty when I open it?**
-The site contains no questions. Import a question bank file first.
+1. **Why is the app empty when I open it?**
 
-**I imported my questions, but they are gone on another browser or device. Why?**
-Each browser keeps its own data. Move it with a backup file.
+   The site contains no questions. Import a question bank file first.
 
-**Why do I still see the old version after an update?**
-Close every tab of the site, or the app on iPhone, and open it again.
+2. **I imported my questions, but they are gone on another browser or device. Why?**
 
-**Which devices have been tested?**
-Practice, import and offline use were checked in a Chromium-based browser on macOS, at desktop and phone sizes. The iPhone steps have not been rechecked on a real device for this README.
+   Each browser keeps its own data. Move it with a backup file.
 
-**Can I use AI to turn my notes into questions?**
-Yes. [AGENTS.md](AGENTS.md) has the rules for AI tools. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
+3. **Why do I still see the old version after an update?**
+
+   Close every tab of the site, or the app on iPhone, and open it again.
+
+4. **Which devices have been tested?**
+
+   Practice, import and offline use were checked in a Chromium-based browser on macOS, at desktop and phone sizes. The iPhone steps have not been rechecked on a real device for this README.
+
+5. **Can I use AI to turn my notes into questions?**
+
+   Yes. [AGENTS.md](AGENTS.md) has the rules for AI tools. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
 
 ## How it's built
 
