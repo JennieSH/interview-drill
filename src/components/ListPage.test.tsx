@@ -45,7 +45,7 @@ function setup() {
             questions: [question('a'), question('b', { priority: true }), question('c', { source: 't' })],
           },
           attempts: [{ id: '1', questionId: 'a', rating: 'again', at: 1 }],
-          lastBackup: null,
+          lastBackup: null, reminderDismissedAt: null,
         }}
         settings={settings}
         onSettings={() => {}}

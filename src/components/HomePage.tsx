@@ -13,9 +13,10 @@ export function HomePage(props: {
   onSettings: (change: Partial<Settings>) => void
   onStart: (questions: Question[]) => void
   onOpenData: () => void
+  onDismissReminder: () => void
 }) {
   const { stored, settings, onSettings } = props
-  const { bank, attempts, lastBackup } = stored
+  const { bank, attempts, lastBackup, reminderDismissedAt } = stored
 
   if (!bank) {
     return (
@@ -37,7 +38,7 @@ export function HomePage(props: {
   const pool = selected.length ? inPlay.filter((q) => selected.includes(categoryKey(q))) : inPlay
   const total = countLevels(pool, latest)
   const count = settings.size ? Math.min(settings.size, pool.length) : pool.length
-  const overdue = daysSinceBackup(attempts, lastBackup, Date.now())
+  const overdue = daysSinceBackup(attempts, lastBackup, reminderDismissedAt, Date.now())
 
   /** 全部已選就取消，否則全部選起來。 */
   const toggle = (keys: string[]) => {
@@ -53,6 +54,9 @@ export function HomePage(props: {
           已經 {overdue} 天沒有備份練習紀錄。
           <button className="link" onClick={props.onOpenData}>
             去備份
+          </button>
+          <button className="link" onClick={props.onDismissReminder}>
+            先不提醒
           </button>
         </p>
       )}

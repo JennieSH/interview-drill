@@ -151,8 +151,15 @@ git ls-files
 | `src/lib/importing.ts` | Checks imported files, lists changes, merges history |
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
+| `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
 | `src/lib/theme.ts` | Dark mode |
 | `src/components/` | Pages and UI |
+
+### Stored data
+
+- Importing a backup only adds records whose ID is not already there. It never replaces or removes records. Settings are restored only when the app has no data.
+- Backups made before `app`, `settings` and `theme` were added must keep working. Give new fields a default, and raise `version` only when older versions of the site can't read the file.
+- All sites under the same `github.io` account share browser storage. Start every storage name with `interview-drill`, and never call `localStorage.clear()` or delete databases you don't own.
 
 ### Change the keyboard shortcuts
 

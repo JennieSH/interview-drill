@@ -67,7 +67,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .empty { padding: 3rem 0; }
 .plain { padding-left: 1.2rem; }
 .plain li + li { margin-top: 0.35rem; }
-.row { display: flex; gap: 0.75rem; }
+.row { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.danger { color: var(--again); }
 
 /* 導覽：手機在底部，桌機在頂端 */
 .tabs {
@@ -258,6 +259,7 @@ a { color: var(--accent); }
 .file input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 .preview { padding: 1rem; border-radius: 0.6rem; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .preview > * + * { margin-top: 0.75rem; }
+.page > section > * + h2 { margin-top: 1.5rem; }
 .preview summary { cursor: pointer; min-height: 2rem; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.5rem; }
 .facts dt { color: var(--muted); }

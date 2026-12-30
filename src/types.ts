@@ -55,10 +55,32 @@ export interface Attempt {
   at: number
 }
 
+export type Theme = 'light' | 'dark'
+
+export interface Settings {
+  lang: Lang
+  /** 倒數秒數，0 代表關閉 */
+  seconds: 0 | 60 | 120
+  /** 一輪的題數，0 代表不限 */
+  size: 0 | 5 | 10
+  /** 時間到時播放提示音 */
+  sound: boolean
+  priorityOnly: boolean
+  /** 選取的分類；空的代表全部 */
+  categories: string[]
+}
+
 export interface Backup {
+  /** 早期的備份檔沒有這個欄位 */
+  app?: 'interview-drill'
   format: 'interview-drill-backup'
+  /** 新增欄位時不用改；舊版網站讀不懂新格式時才加一 */
   version: 1
   exportedAt: string
   bank: Bank | null
   attempts: Attempt[]
+  /** 早期的備份檔沒有設定，還原時用預設值 */
+  settings?: Partial<Settings>
+  /** null 代表跟著系統 */
+  theme?: Theme | null
 }

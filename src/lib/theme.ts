@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-export type Theme = 'light' | 'dark'
+import type { Theme } from '../types.ts'
 
 /** index.html 裡有一段程式會先讀這個值，避免開啟時閃一下，改名稱時要一起改 */
 const KEY = 'interview-drill-theme'
@@ -37,9 +37,8 @@ export function useTheme() {
     }
   }, [chosen])
 
-  const toggle = () => {
-    const next = theme === 'dark' ? 'light' : 'dark'
-    const choice = next === system ? null : next
+  /** null 代表跟著系統 */
+  const choose = (choice: Theme | null) => {
     setChosen(choice)
     try {
       if (choice) localStorage.setItem(KEY, choice)
@@ -48,7 +47,11 @@ export function useTheme() {
       // 存不了只會讓下次回到系統設定
     }
   }
-  return [theme, toggle] as const
+  const toggle = () => {
+    const next = theme === 'dark' ? 'light' : 'dark'
+    choose(next === system ? null : next)
+  }
+  return [theme, toggle, chosen, choose] as const
 }
 
 const query = () => matchMedia('(prefers-color-scheme: dark)')

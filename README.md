@@ -77,10 +77,12 @@ Edit your notes, build the question bank file again, and import it the same way.
 
 ## Your data
 
-- **Data stays in one browser.** It survives closing the tab or restarting, but other browsers, private windows and other addresses can't see it. Clearing the site's data deletes it.
-- **Back up regularly.** Press **匯出備份** (Export backup) on the **資料** page. A backup has your questions and full history. The home page reminds you when you have new history and more than 7 days have passed since the last backup.
-- **Restore** by importing the backup file in a new browser.
-- **Combine two devices:** export from A, import on B, export from B, import on A. Importing the same file twice doesn't count anything twice.
+- **Data stays in one browser.** It survives closing the tab or restarting, but other browsers, private windows and other addresses can't see it. Clearing the site's data or removing the app from the Home Screen deletes it, and it doesn't move to a new device by itself.
+- **Back up regularly.** Press **立即備份** (Back up now) on the **資料** page. A backup has your questions, full history and settings. The home page reminds you when you have new history and more than 30 days have passed since the last backup. You can dismiss the reminder for 14 days.
+- **Persistent storage lowers the risk, but is not a backup.** The app asks the browser not to clear your data automatically, and the **資料** page shows whether the browser agreed.
+- **Restore** by importing the backup file in a new browser. If the app has no data yet, your settings come back too.
+- **Combine two devices:** back up A, import on B, back up B, import on A. Records you already have are skipped, so nothing appears twice, and each device keeps its own settings.
+- **Return to an earlier backup:** press **清空全部資料** (Clear all data), then import the file. Importing never removes existing records.
 - **Backups are not encrypted.** They contain personal information, so don't put them anywhere public or shared.
 
 ## FAQ

@@ -44,17 +44,25 @@ export interface Stored {
   bank: Bank | null
   attempts: Attempt[]
   lastBackup: BackupState | null
+  /** 上次關掉備份提醒的時間 */
+  reminderDismissedAt: number | null
 }
 
 export async function loadAll(): Promise<Stored> {
   const tx = (await openDb()).transaction(['attempts', 'kv'])
   const kv = tx.objectStore('kv')
-  const [bank, attempts, lastBackup] = await Promise.all([
+  const [bank, attempts, lastBackup, dismissedAt] = await Promise.all([
     result<Bank | undefined>(kv.get('bank')),
     result<Attempt[]>(tx.objectStore('attempts').getAll()),
     result<BackupState | undefined>(kv.get('lastBackup')),
+    result<number | undefined>(kv.get('reminderDismissedAt')),
   ])
-  return { bank: bank ?? null, attempts, lastBackup: lastBackup ?? null }
+  return {
+    bank: bank ?? null,
+    attempts,
+    lastBackup: lastBackup ?? null,
+    reminderDismissedAt: dismissedAt ?? null,
+  }
 }
 
 export const saveAttempt = (attempt: Attempt) => write((attempts) => void attempts.put(attempt))
@@ -65,9 +73,20 @@ export const deleteAttempt = (id: string) => write((attempts) => void attempts.d
 export const saveLastBackup = (state: BackupState) =>
   write((_, kv) => void kv.put(state, 'lastBackup'))
 
+export const saveReminderDismissed = (at: number) =>
+  write((_, kv) => void kv.put(at, 'reminderDismissedAt'))
+
 /** 題庫和紀錄在同一個 transaction 寫入，不會只成功一半。 */
-export const saveImport = (bank: Bank | null, newAttempts: Attempt[]) =>
+export const saveImport = (bank: Bank | null, newAttempts: Attempt[], lastBackup: BackupState | null) =>
   write((attempts, kv) => {
     if (bank) kv.put(bank, 'bank')
     for (const a of newAttempts) attempts.put(a)
+    if (lastBackup) kv.put(lastBackup, 'lastBackup')
+  })
+
+/** 只清這個專案的資料庫。同網域的其他專案共用儲存空間，不能一起刪。 */
+export const clearAll = () =>
+  write((attempts, kv) => {
+    attempts.clear()
+    kv.clear()
   })

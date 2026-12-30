@@ -1,22 +1,12 @@
 import { useState } from 'react'
-import type { Lang } from '../types.ts'
+import type { Settings } from '../types.ts'
 
-export interface Settings {
-  lang: Lang
-  /** 倒數秒數，0 代表關閉 */
-  seconds: 0 | 60 | 120
-  /** 一輪的題數，0 代表不限 */
-  size: 0 | 5 | 10
-  /** 時間到時播放提示音 */
-  sound: boolean
-  priorityOnly: boolean
-  /** 選取的分類；空的代表全部 */
-  categories: string[]
-}
+export type { Settings }
 
 // 改預設值時把版本加一，已存過設定的瀏覽器才會套用新的預設
 const KEY = 'interview-drill-settings-2'
-const DEFAULTS: Settings = { lang: 'zh', seconds: 0, size: 5, sound: false, priorityOnly: false, categories: [] }
+const OLD_KEY = 'interview-drill-settings'
+export const DEFAULTS: Settings = { lang: 'zh', seconds: 0, size: 5, sound: false, priorityOnly: false, categories: [] }
 
 function load(): Settings {
   try {
@@ -37,5 +27,14 @@ export function useSettings() {
       // 存不了只會讓下次回到預設值，不影響練習
     }
   }
-  return [settings, update] as const
+  /** 回到第一次使用的狀態。只刪自己的 key，同網域的其他專案也在用 localStorage。 */
+  const reset = () => {
+    setSettings(DEFAULTS)
+    try {
+      for (const key of [KEY, OLD_KEY]) localStorage.removeItem(key)
+    } catch {
+      // 讀不到 localStorage 時，本來就沒有存過設定
+    }
+  }
+  return [settings, update, reset] as const
 }

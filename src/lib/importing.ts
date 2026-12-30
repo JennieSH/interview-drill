@@ -1,4 +1,4 @@
-import type { Attempt, Backup, Bank, Question } from '../types.ts'
+import type { Attempt, Backup, Bank, Question, Settings } from '../types.ts'
 
 export interface BankDiff {
   added: Question[]
@@ -13,27 +13,46 @@ export interface ImportPlan {
   /** 檔案裡的題庫比現在的舊。 */
   olderBank: boolean
   newAttempts: Attempt[]
+  /** 這台已經有、所以略過的紀錄筆數 */
+  knownAttempts: number
+  /** 這台還沒有任何資料時，連備份檔的設定一起還原；已經有資料就保留這台的設定。 */
+  restoreSettings: Backup | null
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null
+const isText = (v: unknown): v is string => typeof v === 'string'
+const isDate = (v: unknown) => isText(v) && !Number.isNaN(Date.parse(v))
+const isBilingual = (v: unknown) => isRecord(v) && isText(v.zh) && isText(v.en)
+const isBlocks = (v: unknown) =>
+  Array.isArray(v) &&
+  v.every((b) => isRecord(b) && ['zh', 'en', 'both', 'note', 'prompt'].includes(b.type as string) && isText(b.md))
 
 function isBank(v: unknown): v is Bank {
   return (
     isRecord(v) &&
     v.format === 'interview-drill-bank' &&
     v.version === 1 &&
-    typeof v.generatedAt === 'string' &&
+    isDate(v.generatedAt) &&
     Array.isArray(v.sources) &&
+    v.sources.every((s) => isRecord(s) && isText(s.code) && isText(s.label)) &&
     Array.isArray(v.questions) &&
     v.questions.length > 0 &&
     v.questions.every(
       (q) =>
         isRecord(q) &&
-        typeof q.id === 'string' &&
-        isRecord(q.title) &&
-        isRecord(q.category) &&
-        Array.isArray(q.blocks) &&
-        Array.isArray(q.extras),
+        isText(q.id) &&
+        isText(q.source) &&
+        isBilingual(q.title) &&
+        isBilingual(q.category) &&
+        isBlocks(q.blocks) &&
+        Array.isArray(q.extras) &&
+        q.extras.every(
+          (e) =>
+            isRecord(e) &&
+            (e.kind === 'followup' || e.kind === 'variant') &&
+            isBilingual(e.title) &&
+            isBlocks(e.blocks),
+        ),
     )
   )
 }
@@ -43,19 +62,37 @@ function isAttempt(v: unknown): v is Attempt {
     isRecord(v) &&
     typeof v.id === 'string' &&
     typeof v.questionId === 'string' &&
-    typeof v.at === 'number' &&
+    Number.isFinite(v.at) &&
     (v.rating === 'again' || v.rating === 'ok' || v.rating === 'good')
   )
 }
+
+const SETTING_CHECKS: Record<keyof Settings, (v: unknown) => boolean> = {
+  lang: (v) => v === 'zh' || v === 'en',
+  seconds: (v) => v === 0 || v === 60 || v === 120,
+  size: (v) => v === 0 || v === 5 || v === 10,
+  sound: (v) => typeof v === 'boolean',
+  priorityOnly: (v) => typeof v === 'boolean',
+  categories: (v) => Array.isArray(v) && v.every(isText),
+}
+
+/** 缺少的欄位匯入時會用預設值，有的欄位就要正確。 */
+const isSettings = (v: unknown) =>
+  isRecord(v) &&
+  Object.entries(SETTING_CHECKS).every(([key, check]) => v[key] === undefined || check(v[key]))
 
 function isBackup(v: unknown): v is Backup {
   return (
     isRecord(v) &&
     v.format === 'interview-drill-backup' &&
     v.version === 1 &&
+    (v.app === undefined || v.app === 'interview-drill') &&
+    isDate(v.exportedAt) &&
     (v.bank === null || isBank(v.bank)) &&
     Array.isArray(v.attempts) &&
-    v.attempts.every(isAttempt)
+    v.attempts.every(isAttempt) &&
+    (v.settings === undefined || isSettings(v.settings)) &&
+    (v.theme === undefined || v.theme === null || v.theme === 'light' || v.theme === 'dark')
   )
 }
 
@@ -66,7 +103,12 @@ export function parseFile(text: string): Bank | Backup {
   } catch {
     throw new Error('這不是有效的 JSON 檔案，可能沒有傳完整。')
   }
-  if (isBank(data) || isBackup(data)) return data
+  if (isBank(data)) return data
+  // 同一筆紀錄在檔案裡重複出現時只留一筆
+  if (isBackup(data)) return { ...data, attempts: [...new Map(data.attempts.map((a) => [a.id, a])).values()] }
+  if (isRecord(data) && data.format === 'interview-drill-backup' && Number(data.version) > 1) {
+    throw new Error('這份備份是新版網站產生的。請把網站全部關掉再開，更新後再試一次。')
+  }
   throw new Error('這不是 interview-drill 的題庫或備份檔，或檔案內容已損壞。')
 }
 
@@ -98,10 +140,14 @@ export function planImport(
   )
   const bank = olderBank && !isBankFile ? null : incoming
   const known = new Set(current.attempts.map((a) => a.id))
+  const fileAttempts = isBankFile ? [] : file.attempts
+  const newAttempts = fileAttempts.filter((a) => !known.has(a.id))
   return {
     bank,
     diff: bank ? diffBanks(current.bank, bank) : { added: [], changed: [], removed: [] },
     olderBank,
-    newAttempts: isBankFile ? [] : file.attempts.filter((a) => !known.has(a.id)),
+    newAttempts,
+    knownAttempts: fileAttempts.length - newAttempts.length,
+    restoreSettings: !isBankFile && !current.bank && !current.attempts.length ? file : null,
   }
 }

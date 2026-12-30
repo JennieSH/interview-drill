@@ -7,5 +7,6 @@ dist/
 /data/
 *bank*.json
 *backup*.json
+interview-drill-backup-*
 
 .claude/

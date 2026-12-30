@@ -2,7 +2,8 @@ import { useState, type ChangeEvent } from 'react'
 import { backupFileName, createBackup, saveFile, type BackupState } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
 import { parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
-import type { Question } from '../types.ts'
+import { usePersisted } from '../lib/persistence.ts'
+import type { Question, Settings, Theme } from '../types.ts'
 import { Inline } from './ui.tsx'
 
 const formatDate = (value: string | number) =>
@@ -13,29 +14,42 @@ const isIphoneSafari = () =>
 
 export function DataPage(props: {
   stored: Stored
+  settings: Settings
+  theme: Theme | null
   onPractice: () => void
   onImport: (plan: ImportPlan) => Promise<void>
   onBackedUp: (state: BackupState) => Promise<void>
+  onClear: () => Promise<void>
 }) {
   const { bank, attempts, lastBackup } = props.stored
   const [plan, setPlan] = useState<ImportPlan | null>(null)
+  const [clearing, setClearing] = useState(false)
+  const persisted = usePersisted()
   const [message, setMessage] = useState<{ error: boolean; text: string; imported?: boolean } | null>(null)
 
   const attemptTo = async (action: () => Promise<string | null>) => {
     setMessage(null)
     try {
       const text = await action()
-      if (text) setMessage({ error: false, text })
+      if (!text) return
+      setMessage({ error: false, text })
     } catch (e) {
       setMessage({ error: true, text: (e as Error).message })
     }
+    // 訊息在最上面，按下方的按鈕時要捲上去才看得到
+    window.scrollTo(0, 0)
+  }
+
+  const closeAll = () => {
+    setPlan(null)
+    setClearing(false)
   }
 
   const readFile = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target
     const file = input.files?.[0]
     if (!file) return
-    setPlan(null)
+    closeAll()
     void attemptTo(async () => {
       const text = await file.text()
       input.value = '' // 讓同一個檔案可以再選一次
@@ -48,20 +62,29 @@ export function DataPage(props: {
     attemptTo(async () => {
       await props.onImport(ready)
       setPlan(null)
-      // 請瀏覽器不要在空間不足時自動清掉資料；被拒絕也不影響使用
-      void navigator.storage?.persist?.()
       setMessage({ error: false, text: '匯入完成。', imported: true })
+      window.scrollTo(0, 0)
       return null
     })
 
   const backUp = () =>
     attemptTo(async () => {
       const now = new Date()
-      const saved = await saveFile(backupFileName(now), JSON.stringify(createBackup(bank, attempts, now)))
+      const saved = await saveFile(backupFileName(now), JSON.stringify(createBackup({ bank, attempts, settings: props.settings, theme: props.theme }, now)))
       if (!saved) return null
       await props.onBackedUp({ at: now.getTime(), count: attempts.length })
-      return '備份檔已匯出，請確認檔案已經存好。'
+      return saved === 'shared' ? '請到「檔案」確認有存到。' : '備份檔已下載，請確認檔案已經存好。'
     })
+
+  const clear = () =>
+    attemptTo(async () => {
+      await props.onClear()
+      closeAll()
+      return '已清空全部資料。'
+    })
+
+  const lastBackupText = lastBackup ? formatDate(lastBackup.at) : '從來沒有'
+  const empty = !bank && !attempts.length
 
   return (
     <>
@@ -83,20 +106,36 @@ export function DataPage(props: {
 
       <section>
         <h1>匯入</h1>
-        <p>選擇題庫檔或備份檔。套用前會先列出變動，練習紀錄只會合併，不會被覆蓋。</p>
+        <p>
+          選擇題庫檔或備份檔，套用前會先列出變動。備份檔裡已經有的練習紀錄會略過，只加入沒有的。
+        </p>
         <label className="file">
-          <input type="file" accept=".json,application/json" onChange={readFile} />
+          <input type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
           <span className="secondary">選擇檔案</span>
         </label>
-        {plan && <Preview plan={plan} onApply={() => void apply(plan)} onCancel={() => setPlan(null)} />}
+        {plan && <Preview plan={plan} onApply={() => void apply(plan)} onCancel={closeAll} />}
       </section>
 
       <section>
-        <h1>備份</h1>
-        <p>備份檔包含題庫和全部練習紀錄。含個人資訊，不要放到公開或共用的地方。</p>
-        <button className="secondary" disabled={!bank && !attempts.length} onClick={() => void backUp()}>
-          匯出備份
+        <h1>備份與匯出</h1>
+        <p className="alert">
+          資料只存在這個裝置，<strong>從主畫面移除 APP 或換裝置就會消失</strong>。
+        </p>
+
+        <h2>備份</h2>
+        <p>上次備份：{lastBackupText}</p>
+        <p className="hint">備份檔包含題庫、練習紀錄和設定。含個人資訊，不要放到公開或共用的地方。</p>
+        <button className="primary" disabled={empty} onClick={() => void backUp()}>
+          立即備份
         </button>
+        <h2>持久儲存</h2>
+        {persisted !== undefined && (
+          <p>
+            {persisted
+              ? '已允許，系統不會自動清掉資料。'
+              : '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。'}
+          </p>
+        )}
       </section>
 
       <section>
@@ -106,16 +145,49 @@ export function DataPage(props: {
           <dd>{bank ? `${bank.questions.length} 題，${formatDate(bank.generatedAt)} 轉檔` : '還沒匯入'}</dd>
           <dt>練習紀錄</dt>
           <dd>{attempts.length} 筆</dd>
-          <dt>上次備份</dt>
-          <dd>{lastBackup ? formatDate(lastBackup.at) : '還沒備份'}</dd>
         </dl>
+      </section>
+
+      <section>
+        <h1>清空全部資料</h1>
+        {clearing ? (
+          <div className="preview">
+            <p>
+              會刪掉這個瀏覽器裡的題庫（{bank?.questions.length ?? 0} 題）、練習紀錄（{attempts.length} 筆）和設定，
+              <strong>無法復原</strong>。電腦上的筆記和備份檔不受影響。
+            </p>
+            <p>上次備份：{lastBackupText}</p>
+            <div className="row">
+              <button className="secondary" disabled={empty} onClick={() => void backUp()}>
+                先備份
+              </button>
+              <button className="secondary danger" onClick={() => void clear()}>
+                確定清空
+              </button>
+              <button className="secondary" onClick={closeAll}>
+                取消
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            className="secondary danger"
+            onClick={() => {
+              closeAll()
+              setMessage(null)
+              setClearing(true)
+            }}
+          >
+            清空全部資料
+          </button>
+        )}
       </section>
     </>
   )
 }
 
 function Preview(props: { plan: ImportPlan; onApply: () => void; onCancel: () => void }) {
-  const { bank, diff, olderBank, newAttempts } = props.plan
+  const { bank, diff, olderBank, newAttempts, knownAttempts, restoreSettings } = props.plan
   const changes = diff.added.length + diff.changed.length + diff.removed.length
   const nothing = changes === 0 && newAttempts.length === 0
   return (
@@ -135,6 +207,8 @@ function Preview(props: { plan: ImportPlan; onApply: () => void; onCancel: () =>
           {newAttempts.length > 0 && <p>新增 {newAttempts.length} 筆練習紀錄</p>}
         </>
       )}
+      {knownAttempts > 0 && <p className="hint">{knownAttempts} 筆練習紀錄已經有了，會略過。</p>}
+      {restoreSettings?.settings && <p>練習設定和深淺色也會一起還原。</p>}
       <div className="row">
         {!nothing && (
           <button className="primary" onClick={props.onApply}>

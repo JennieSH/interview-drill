@@ -3,8 +3,18 @@ import { DataPage } from './components/DataPage.tsx'
 import { HomePage } from './components/HomePage.tsx'
 import { ListPage, NO_FILTER } from './components/ListPage.tsx'
 import { PracticePage } from './components/PracticePage.tsx'
-import { deleteAttempt, loadAll, saveAttempt, saveImport, saveLastBackup, type Stored } from './lib/db.ts'
-import { useSettings } from './lib/settings.ts'
+import {
+  clearAll,
+  deleteAttempt,
+  loadAll,
+  saveAttempt,
+  saveImport,
+  saveLastBackup,
+  saveReminderDismissed,
+  type Stored,
+} from './lib/db.ts'
+import { useAutoPersistence } from './lib/persistence.ts'
+import { DEFAULTS, useSettings } from './lib/settings.ts'
 import { useTheme } from './lib/theme.ts'
 import type { Attempt, Question, Rating } from './types.ts'
 
@@ -20,8 +30,9 @@ export function App() {
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('home')
   const [round, setRound] = useState<{ key: number; questions: Question[] } | null>(null)
-  const [settings, setSettings] = useSettings()
-  const [theme, toggleTheme] = useTheme()
+  const [settings, setSettings, resetSettings] = useSettings()
+  const [theme, toggleTheme, chosenTheme, chooseTheme] = useTheme()
+  useAutoPersistence()
   const [filter, setFilter] = useState(NO_FILTER)
   /** 練習結束後要回到的捲動位置 */
   const returnTo = useRef(0)
@@ -119,6 +130,12 @@ export function App() {
             onSettings={setSettings}
             onStart={start}
             onOpenData={() => openTab('data')}
+            onDismissReminder={() => {
+              const at = Date.now()
+              setStored((s) => s && { ...s, reminderDismissedAt: at })
+              // 存不了只會讓提醒提早再出現
+              saveReminderDismissed(at).catch(() => {})
+            }}
           />
         )}
         {tab === 'list' && (
@@ -134,14 +151,30 @@ export function App() {
         {tab === 'data' && (
           <DataPage
             stored={stored}
+            settings={settings}
+            theme={chosenTheme}
             onPractice={() => openTab('home')}
             onImport={async (plan) => {
-              await saveImport(plan.bank, plan.newAttempts)
+              const from = plan.restoreSettings
+              // 這些紀錄已經在備份檔裡，不用再提醒備份
+              const lastBackup = from && { at: Date.parse(from.exportedAt), count: from.attempts.length }
+              await saveImport(plan.bank, plan.newAttempts, lastBackup)
+              if (from) {
+                setSettings({ ...DEFAULTS, ...from.settings })
+                chooseTheme(from.theme ?? null)
+              }
               setStored(await loadAll())
             }}
             onBackedUp={async (state) => {
               await saveLastBackup(state)
               setStored((s) => s && { ...s, lastBackup: state })
+            }}
+            onClear={async () => {
+              await clearAll()
+              resetSettings()
+              chooseTheme(null)
+              setFilter(NO_FILTER)
+              setStored(await loadAll())
             }}
           />
         )}
