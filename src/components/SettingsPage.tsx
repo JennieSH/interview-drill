@@ -226,15 +226,10 @@ export function SettingsPage(props: {
             onClose={closeAll}
             actions={
               <>
-                {!empty && (
-                  <button className="primary" onClick={() => void backUp()}>
-                    {t.backUpFirst}
-                  </button>
-                )}
                 <button className="secondary" onClick={closeAll}>
                   {t.cancel}
                 </button>
-                <button className="secondary danger" onClick={() => void clear()}>
+                <button className="primary danger" onClick={() => void clear()}>
                   {t.confirmClear}
                 </button>
               </>
@@ -251,11 +246,21 @@ export function SettingsPage(props: {
               <li>{t.clearHistory(attempts.length)}</li>
               <li>{t.clearSettings}</li>
             </ul>
-            <p className="hint">
-              {t.notAffected}
-              <br />
-              {t.lastBackup(lastBackupText)}
-            </p>
+            <p className="hint">{t.notAffected}</p>
+            {/* 備份完還是要決定清不清空，所以不跟取消、清空放在一起 */}
+            <div className="rows">
+              <div className="row">
+                <div>
+                  <h3>{t.backup}</h3>
+                  <p>{t.lastBackup(lastBackupText)}</p>
+                </div>
+                {!empty && (
+                  <button className="secondary" onClick={() => void backUp()}>
+                    {t.backUpFirst}
+                  </button>
+                )}
+              </div>
+            </div>
           </Sheet>
         )}
       </section>
@@ -274,14 +279,14 @@ function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => vo
       onClose={props.onCancel}
       actions={
         <>
+          <button className="secondary" onClick={props.onCancel}>
+            {nothing ? t.close : t.cancel}
+          </button>
           {!nothing && (
             <button className="primary" onClick={props.onApply}>
               {t.apply}
             </button>
           )}
-          <button className="secondary" onClick={props.onCancel}>
-            {nothing ? t.close : t.cancel}
-          </button>
         </>
       }
     >

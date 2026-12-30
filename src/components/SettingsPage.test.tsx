@@ -57,7 +57,7 @@ test('清空前要在面板裡再確認一次，取消就不清空', async () =>
   expect(onClear).not.toHaveBeenCalled()
 
   await user.click(button('清空全部資料'))
-  await user.click(button('確定清空'))
+  await user.click(button('清空'))
   expect(onClear).toHaveBeenCalledTimes(1)
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(screen.getByRole('status').textContent).toBe('已清空全部資料。')

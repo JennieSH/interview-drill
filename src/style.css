@@ -103,6 +103,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .plain { padding-left: 1.2rem; }
 .plain li + li { margin-top: 0.35rem; }
 .danger { color: var(--again); }
+.primary.danger { background: var(--again); color: var(--on-accent); }
 
 /* 導覽：手機在底部，桌機在頂端 */
 .tabs {
@@ -389,7 +390,7 @@ dialog.sheet {
 /* 焦點由程式移過來，只給螢幕閱讀器用 */
 :is(h1, h2)[tabindex='-1']:focus { outline: none; }
 .sheet h1 { font-size: 1.25rem; line-height: 1.4; }
-.sheet-actions { display: grid; gap: 0.75rem; padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
+.sheet-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.75rem; padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
 :root:has(.sheet[open]) { overflow: hidden; }
 .sheet summary { cursor: pointer; min-height: 2rem; }
 
@@ -405,6 +406,8 @@ dialog.sheet {
 .row p { color: var(--muted); font-size: 0.875rem; }
 .row .primary, .row .secondary { flex: none; min-height: 2.75rem; padding: 0.55rem 1rem; }
 .row .secondary { background: var(--bg); }
+.sheet .rows { background: var(--bg); }
+.sheet .row .secondary { background: var(--surface); }
 /* 平常只顯示目前的選擇，按下才展開；展開的選單會超出色塊，不能被裁掉 */
 .rows:has(.select) { overflow: visible; }
 .row .select { flex: none; }
@@ -425,7 +428,6 @@ button.row:focus-visible { outline-offset: -3px; }
 
 @media (min-width: 48rem) {
   dialog.sheet { width: 28rem; animation-name: appear; margin: auto; border-radius: 1rem; }
-  .sheet-actions { display: flex; }
   /* 有沒有捲軸，內容的位置都一樣 */
   html { scrollbar-gutter: stable; }
   /* 和 .page 同寬，左右對齊內容 */
