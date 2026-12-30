@@ -41,6 +41,18 @@ export function App() {
     loadAll().then(setStored, (e: Error) => setError(`無法讀取這個瀏覽器的資料：${e.message}`))
   }, [])
 
+  useEffect(() => {
+    // 捲動位置由下面的 effect 決定，不要讓瀏覽器在返回時自己捲
+    history.scrollRestoration = 'manual'
+    // 練習是多出來的一步，手機的返回手勢和瀏覽器的上一頁都會回到原本的頁面
+    const onBack = () => {
+      setError('')
+      setRound(null)
+    }
+    window.addEventListener('popstate', onBack)
+    return () => window.removeEventListener('popstate', onBack)
+  }, [])
+
   useLayoutEffect(() => {
     // 要用大括號：新版瀏覽器的 scrollTo 會回傳 Promise，不能當成 effect 的回傳值
     window.scrollTo(0, round ? 0 : returnTo.current)
@@ -51,7 +63,11 @@ export function App() {
   const start = (questions: Question[]) => {
     setError('')
     // 從題目列表開始時，回來要停在原本的位置；在結果頁按「再練」時不能蓋掉
-    if (!round) returnTo.current = tab === 'list' ? window.scrollY : 0
+    if (!round) {
+      returnTo.current = tab === 'list' ? window.scrollY : 0
+      // 要在點擊事件裡直接呼叫，否則 Safari 返回時會跳過這一步
+      history.pushState({ practice: true }, '')
+    }
     setRound({ key: Date.now(), questions })
   }
 
@@ -99,6 +115,7 @@ export function App() {
         onExit={() => {
           setError('')
           setRound(null)
+          if (history.state?.practice) history.back()
         }}
       />
     )
