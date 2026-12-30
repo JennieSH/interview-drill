@@ -13,11 +13,11 @@
 
 **中文**
 
-> 我是小安，做前端三年，主要用 React 和 TypeScript。最近負責一個線上訂位網站，把訂位流程從五步縮短成三步。
+> 我是 Jennie，做前端三年，主要用 React 和 TypeScript。最近負責一個線上訂位網站，把訂位流程從五步縮短成三步。
 
 **English**
 
-> I'm Ann, a frontend developer with three years of experience in React and TypeScript. Most recently, I worked on a restaurant booking site and cut the booking flow from five steps to three.
+> I'm Jennie, a frontend developer with three years of experience in React and TypeScript. Most recently, I worked on a restaurant booking site and cut the booking flow from five steps to three.
 
 > 控制在一分鐘內，講完就停。
 
@@ -33,9 +33,9 @@
 
 **較短的版本 / Short version**
 
-**中文**：我是小安，三年經驗的前端工程師，最近在做線上訂位網站。
+**中文**：我是 Jennie，三年經驗的前端工程師，最近在做線上訂位網站。
 
-**English**: I'm Ann, a frontend developer with three years of experience, currently working on a booking site.
+**English**: I'm Jennie, a frontend developer with three years of experience, currently working on a booking site.
 
 ## 二、行為題 / Behavioral
 
