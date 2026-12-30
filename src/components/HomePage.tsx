@@ -68,11 +68,11 @@ export function HomePage(props: {
       <section>
         <h2 className="hint">下一輪</h2>
         <p className="round-size">{count} 題</p>
-        <p>
+        <p className="round-levels">
           {count
-            ? LEVELS.filter((l) => nextLevels[l] > 0)
-                .map((l) => `${LEVEL_LABEL[l]} ${nextLevels[l]}`)
-                .join('・')
+            ? `這輪會練：${LEVELS.filter((l) => nextLevels[l] > 0)
+                .map((l) => `${LEVEL_LABEL[l]}\u00a0${nextLevels[l]}\u00a0題`)
+                .join('、')}`
             : '這個範圍沒有題目'}
         </p>
         <button className="round-settings" aria-haspopup="dialog" onClick={() => setChoosing(true)}>

@@ -191,6 +191,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .home > section.scopes { margin-top: 2.5rem; }
 .home h2.hint { font-size: 0.875rem; font-weight: 400; }
 .round-size { font-size: 2.5rem; font-weight: 600; line-height: 1.3; font-variant-numeric: tabular-nums; }
+/* 換行時只斷在頓號後面 */
+.round-levels { word-break: keep-all; }
 .round-settings { display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0; color: var(--muted); font-size: 0.875rem; }
 .round-settings::after, .reminder-action::after { content: ''; width: 0.4rem; height: 0.4rem; border: solid; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
 

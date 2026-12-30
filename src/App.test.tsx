@@ -116,7 +116,7 @@ test('題庫超過兩個時預設收合，按下才展開', async () => {
 test('「下一輪」寫出這輪的熟練度，和開始後的題數一致', async () => {
   loaded.attempts = [{ id: '1', questionId: 'a', rating: 'again', at: Date.now() }]
   render(<App />)
-  expect(await screen.findByText('不會 1・沒練過 1')).toBeTruthy()
+  expect(await screen.findByText('這輪會練：不會 1 題、沒練過 1 題')).toBeTruthy()
   expect(button('開始練習 2 題')).toBeTruthy()
 })
 
