@@ -3,7 +3,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { DEFAULTS } from '../lib/settings.ts'
-import { DataPage } from './DataPage.tsx'
+import { SettingsPage } from './SettingsPage.tsx'
 
 beforeEach(() => {
   vi.stubGlobal('scrollTo', () => {})
@@ -23,8 +23,9 @@ afterEach(() => {
 function setup() {
   const onClear = vi.fn(async () => {})
   const onImport = vi.fn(async () => {})
+  const onTheme = vi.fn()
   render(
-    <DataPage
+    <SettingsPage
       stored={{
         bank: null,
         attempts: [{ id: '1', questionId: 'a', rating: 'ok', at: 1 }],
@@ -33,13 +34,14 @@ function setup() {
       }}
       settings={DEFAULTS}
       theme={null}
+      onTheme={onTheme}
       onPractice={() => {}}
       onImport={onImport}
       onBackedUp={async () => {}}
       onClear={onClear}
     />,
   )
-  return { onClear, onImport }
+  return { onClear, onImport, onTheme }
 }
 const button = (name: string) => screen.getByRole('button', { name })
 
@@ -76,4 +78,13 @@ test('匯入時先在面板列出變動，套用後才寫入', async () => {
   expect(onImport).not.toHaveBeenCalled()
   await user.click(button('套用'))
   expect(onImport).toHaveBeenCalledTimes(1)
+})
+
+test('外觀可以選淺色、深色或跟隨系統', async () => {
+  const user = userEvent.setup()
+  const { onTheme } = setup()
+  expect(button('跟隨系統').getAttribute('aria-pressed')).toBe('true')
+  await user.click(button('深色'))
+  await user.click(button('跟隨系統'))
+  expect(onTheme.mock.calls).toEqual([['dark'], [null]])
 })

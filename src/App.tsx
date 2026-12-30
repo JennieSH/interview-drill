@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { DataPage } from './components/DataPage.tsx'
+import { SettingsPage } from './components/SettingsPage.tsx'
 import { HomePage } from './components/HomePage.tsx'
 import { ListPage, NO_FILTER } from './components/ListPage.tsx'
 import { PracticePage } from './components/PracticePage.tsx'
@@ -18,12 +18,14 @@ import { DEFAULTS, useSettings } from './lib/settings.ts'
 import { useTheme } from './lib/theme.ts'
 import type { Attempt, Question, Rating } from './types.ts'
 
-type Tab = 'home' | 'list' | 'data'
-const TABS: [Tab, string][] = [
-  ['home', '練習'],
-  ['list', '題目'],
-  ['data', '資料'],
+type Tab = 'home' | 'list' | 'settings'
+/** 分頁、名稱、圖示（24x24 的線條） */
+const TABS: [Tab, string, string][] = [
+  ['home', '練習', 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5'],
+  ['list', '題目', 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
+  ['settings', '設定', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'],
 ]
+const TOP: Record<Tab, number> = { home: 0, list: 0, settings: 0 }
 
 export function App() {
   const [stored, setStored] = useState<Stored | null>(null)
@@ -34,8 +36,8 @@ export function App() {
   const [theme, toggleTheme, chosenTheme, chooseTheme] = useTheme()
   useAutoPersistence()
   const [filter, setFilter] = useState(NO_FILTER)
-  /** 練習結束後要回到的捲動位置 */
-  const returnTo = useRef(0)
+  /** 每個分頁各自記住捲動位置 */
+  const scrolls = useRef({ ...TOP })
 
   useEffect(() => {
     loadAll().then(setStored, (e: Error) => setError(`無法讀取這個瀏覽器的資料：${e.message}`))
@@ -55,16 +57,16 @@ export function App() {
 
   useLayoutEffect(() => {
     // 要用大括號：新版瀏覽器的 scrollTo 會回傳 Promise，不能當成 effect 的回傳值
-    window.scrollTo(0, round ? 0 : returnTo.current)
+    window.scrollTo(0, round ? 0 : scrolls.current[tab])
   }, [tab, round])
 
   if (!stored) return <main className="page">{error && <p className="alert">{error}</p>}</main>
 
   const start = (questions: Question[]) => {
     setError('')
-    // 從題目列表開始時，回來要停在原本的位置；在結果頁按「再練」時不能蓋掉
+    // 從題目列表開始時，回來要停在原本的位置；首頁則回到最上面看統計
     if (!round) {
-      returnTo.current = tab === 'list' ? window.scrollY : 0
+      scrolls.current[tab] = tab === 'list' ? window.scrollY : 0
       // 要在點擊事件裡直接呼叫，否則 Safari 返回時會跳過這一步
       history.pushState({ practice: true }, '')
     }
@@ -97,8 +99,18 @@ export function App() {
   }
 
   const openTab = (next: Tab) => {
-    returnTo.current = 0
+    if (next === tab) {
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+      window.scrollTo({ top: 0, behavior: still ? 'auto' : 'smooth' })
+      return
+    }
+    scrolls.current[tab] = window.scrollY
     setTab(next)
+  }
+  /** 從頁面裡的連結過去時，一律從最上面開始 */
+  const openAtTop = (next: Tab) => {
+    openTab(next)
+    scrolls.current[next] = 0
   }
 
   if (round) {
@@ -124,11 +136,15 @@ export function App() {
   return (
     <>
       <nav className="tabs" aria-label="主選單">
-        {TABS.map(([id, label]) => (
+        {TABS.map(([id, label, icon]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={icon} />
+            </svg>
             {label}
           </button>
         ))}
+        {/* 只在寬螢幕顯示，手機在「設定」裡切換 */}
         <button className="theme" role="switch" aria-checked={theme === 'dark'} aria-label="深色模式" title="深色模式" onClick={toggleTheme}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {theme === 'dark' ? (
@@ -146,7 +162,7 @@ export function App() {
             settings={settings}
             onSettings={setSettings}
             onStart={start}
-            onOpenData={() => openTab('data')}
+            onOpenSettings={() => openAtTop('settings')}
             onDismissReminder={() => {
               const at = Date.now()
               setStored((s) => s && { ...s, reminderDismissedAt: at })
@@ -165,12 +181,13 @@ export function App() {
             onStart={start}
           />
         )}
-        {tab === 'data' && (
-          <DataPage
+        {tab === 'settings' && (
+          <SettingsPage
             stored={stored}
             settings={settings}
             theme={chosenTheme}
-            onPractice={() => openTab('home')}
+            onPractice={() => openAtTop('home')}
+            onTheme={chooseTheme}
             onImport={async (plan) => {
               const from = plan.restoreSettings
               // 這些紀錄已經在備份檔裡，不用再提醒備份
@@ -191,6 +208,7 @@ export function App() {
               resetSettings()
               chooseTheme(null)
               setFilter(NO_FILTER)
+              scrolls.current = { ...TOP }
               setStored(await loadAll())
             }}
           />

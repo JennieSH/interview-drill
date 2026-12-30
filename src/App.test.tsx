@@ -31,7 +31,8 @@ beforeEach(() => {
   history.replaceState(null, '')
   scrolled = []
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
-  vi.stubGlobal('scrollTo', (_: number, y: number) => {
+  vi.stubGlobal('scrollTo', (x: number | ScrollToOptions, top?: number) => {
+    const y = typeof x === 'number' ? top! : x.top!
     scrolled.push(y)
     window.scrollY = y
   })
@@ -64,4 +65,17 @@ test('按「結束」也會收回那一步，下次返回不會停在空的紀�
   expect(button('開始練習 2 題')).toBeTruthy()
   await act(() => popped)
   expect(history.state).toBeNull()
+})
+
+test('每個分頁記住自己的捲動位置，再按一次目前的分頁回到頂端', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '題目' }))
+  window.scrollY = 300
+  await user.click(button('設定'))
+  expect(scrolled.at(-1)).toBe(0)
+  await user.click(button('題目'))
+  expect(scrolled.at(-1)).toBe(300)
+  await user.click(button('題目'))
+  expect(scrolled.at(-1)).toBe(0)
 })

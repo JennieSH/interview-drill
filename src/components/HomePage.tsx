@@ -12,7 +12,7 @@ export function HomePage(props: {
   settings: Settings
   onSettings: (change: Partial<Settings>) => void
   onStart: (questions: Question[]) => void
-  onOpenData: () => void
+  onOpenSettings: () => void
   onDismissReminder: () => void
 }) {
   const { stored, settings, onSettings } = props
@@ -23,7 +23,7 @@ export function HomePage(props: {
       <section className="empty">
         <h1>還沒有題庫</h1>
         <p>題目只存在你的裝置上。先在 Mac 執行轉檔，再把產生的檔案匯入這裡。</p>
-        <button className="primary" onClick={props.onOpenData}>
+        <button className="primary" onClick={props.onOpenSettings}>
           匯入題庫
         </button>
       </section>
@@ -52,7 +52,7 @@ export function HomePage(props: {
       {overdue !== null && (
         <p className="alert">
           已經 {overdue} 天沒有備份練習紀錄。
-          <button className="link" onClick={props.onOpenData}>
+          <button className="link" onClick={props.onOpenSettings}>
             去備份
           </button>
           <button className="link" onClick={props.onDismissReminder}>

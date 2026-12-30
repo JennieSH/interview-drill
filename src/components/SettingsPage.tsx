@@ -4,7 +4,7 @@ import type { Stored } from '../lib/db.ts'
 import { parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
 import { usePersisted } from '../lib/persistence.ts'
 import type { Question, Settings, Theme } from '../types.ts'
-import { Inline, Sheet } from './ui.tsx'
+import { Choice, Inline, Sheet } from './ui.tsx'
 
 const formatDate = (value: string | number) =>
   new Date(value).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })
@@ -12,10 +12,11 @@ const formatDate = (value: string | number) =>
 const isIphoneSafari = () =>
   /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
 
-export function DataPage(props: {
+export function SettingsPage(props: {
   stored: Stored
   settings: Settings
   theme: Theme | null
+  onTheme: (theme: Theme | null) => void
   onPractice: () => void
   onImport: (plan: ImportPlan) => Promise<void>
   onBackedUp: (state: BackupState) => Promise<void>
@@ -139,6 +140,20 @@ export function DataPage(props: {
               : '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。'}
           </p>
         )}
+      </section>
+
+      <section>
+        <h1>外觀</h1>
+        <Choice
+          label="外觀"
+          options={[
+            ['system', '跟隨系統'],
+            ['light', '淺色'],
+            ['dark', '深色'],
+          ]}
+          value={props.theme ?? 'system'}
+          onChange={(value) => props.onTheme(value === 'system' ? null : value)}
+        />
       </section>
 
       <section>
