@@ -215,10 +215,18 @@ export function SettingsPage(props: {
           >
             {status}
             <p>
-              會刪掉這個瀏覽器裡的題庫（{bank?.questions.length ?? 0} 題）、練習紀錄（{attempts.length} 筆）和設定，
-              <strong>無法復原</strong>。電腦上的筆記和備份檔不受影響。
+              會刪掉這個瀏覽器裡的資料，<strong>無法復原</strong>：
             </p>
-            <p>上次備份：{lastBackupText}</p>
+            <ul className="plain">
+              <li>題庫：{bank?.questions.length ?? 0} 題</li>
+              <li>練習紀錄：{attempts.length} 筆</li>
+              <li>練習設定和外觀</li>
+            </ul>
+            <p className="hint">
+              電腦上的筆記和備份檔不受影響。
+              <br />
+              上次備份：{lastBackupText}
+            </p>
           </Sheet>
         )}
       </section>

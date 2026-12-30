@@ -49,7 +49,7 @@ test('清空前要在面板裡再確認一次，取消就不清空', async () =>
   const user = userEvent.setup()
   const { onClear } = setup()
   await user.click(button('清空全部資料'))
-  expect(screen.getByRole('dialog', { name: '清空全部資料？' }).textContent).toContain('練習紀錄（1 筆）')
+  expect(screen.getByRole('dialog', { name: '清空全部資料？' }).textContent).toContain('練習紀錄：1 筆')
   await user.click(button('取消'))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(onClear).not.toHaveBeenCalled()
