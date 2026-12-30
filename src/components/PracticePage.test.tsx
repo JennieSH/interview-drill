@@ -184,3 +184,16 @@ test('自評沒存成功時留在原題', async () => {
   await user.keyboard('  e')
   expect(screen.getByRole('heading', { name: 'Question a' })).toBeTruthy()
 })
+
+test('連點自評不會直接翻開下一題的答案', async () => {
+  const user = userEvent.setup()
+  setup([question('a'), question('b')])
+  await user.keyboard('  ')
+  await pause()
+  await user.click(button(/普通/))
+  await user.click(button('看答案'))
+  expect(screen.queryByText('English answer')).toBeNull()
+  await pause()
+  await user.click(button('看答案'))
+  expect(screen.getByText('English answer')).toBeTruthy()
+})

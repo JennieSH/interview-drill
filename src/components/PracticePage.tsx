@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Settings } from '../lib/settings.ts'
 import { playBeep, prepareSound } from '../lib/sound.ts'
+import { useWakeLock } from '../lib/wakeLock.ts'
 import type { Attempt, Question, Rating } from '../types.ts'
 import { Answer, Choice, Inline, LEVEL_LABEL, Prose, Tags } from './ui.tsx'
 import { elapsedSeconds, formatTime, Timer } from './Timer.tsx'
@@ -9,7 +10,7 @@ const RATINGS: Rating[] = ['again', 'ok', 'good']
 /** 避開 Vimium 的預設按鍵（數字是次數、L 是向右捲動），換鍵前先查它有沒有用到。 */
 const RATING_KEYS = ['Q', 'W', 'E']
 const LANG_KEY = 'C'
-/** 剛翻開答案的這段時間內不接受點擊自評，避免連點兩下直接評分。 */
+/** 畫面剛換的這段時間內不接受點擊，避免連點兩下按到同一個位置的下一顆按鈕。鍵盤不受限制。 */
 const TAP_GUARD_MS = 500
 
 interface Props {
@@ -80,6 +81,8 @@ function Card(props: CardProps) {
   /** 0：只有題目。1：主答案。之後每個追問佔兩步：先看題目，再看答案。 */
   const [step, setStep] = useState(props.reopened ? 1 : 0)
   const steppedAt = useRef(0)
+  /** 剛自評完換到這一題的時間 */
+  const arrivedAt = useRef(props.number > 1 && !props.reopened ? performance.now() : -Infinity)
   const saving = useRef(false)
   const newestFollowup = useRef<HTMLElement>(null)
 
@@ -95,6 +98,8 @@ function Card(props: CardProps) {
         : visibleFollowups < followups.length
           ? `看追問（${visibleFollowups + 1} / ${followups.length}）`
           : null
+
+  useWakeLock(startedAt !== null && step === 0)
 
   useEffect(() => {
     // 答案可能很長，新出現的追問和它的答案都要捲到看得見的地方
@@ -146,8 +151,8 @@ function Card(props: CardProps) {
           value={lang}
           onChange={(value) => onSettings({ lang: value })}
         />
+        <progress max={props.questions.length} value={props.number} aria-hidden="true" />
       </header>
-      {step === 0 && props.undoBar}
 
       <article>
         <p className="meta">
@@ -204,7 +209,19 @@ function Card(props: CardProps) {
       </article>
 
       <footer className="actions">
+        {step === 0 && props.undoBar}
         {props.error && <p className="alert">{props.error}</p>}
+        {canStart && (
+          <button className="primary" onClick={start}>
+            開始倒數
+          </button>
+        )}
+        {step > 0 && nextLabel && (
+          <button className="secondary" onClick={next}>
+            {nextLabel}
+          </button>
+        )}
+        {/* 「看答案」和自評都固定在最下排，位置不會因為有沒有追問而改變 */}
         {step > 0 && (
           <div className="ratings" role="group" aria-label="自評">
             {RATINGS.map((rating, i) => (
@@ -220,13 +237,13 @@ function Card(props: CardProps) {
             ))}
           </div>
         )}
-        {canStart && (
-          <button className="primary" onClick={start}>
-            開始倒數
-          </button>
-        )}
-        {nextLabel && (
-          <button className={canStart || step > 0 ? 'secondary' : 'primary'} onClick={next}>
+        {step === 0 && (
+          <button
+            className={canStart ? 'secondary' : 'primary'}
+            onClick={() => {
+              if (performance.now() - arrivedAt.current > TAP_GUARD_MS) next()
+            }}
+          >
             {nextLabel}
           </button>
         )}
