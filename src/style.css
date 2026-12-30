@@ -90,6 +90,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   line-height: 1.25rem;
   text-align: center;
 }
+.alert h2 { font-size: 1rem; line-height: 1.6; }
+.alert ol { margin: 0.25rem 0 0.5rem; padding-left: 1.25rem; }
 .sheet .alert { background: var(--bg); }
 .error { color: var(--again); font-weight: 600; }
 /* 圖示和文字之間，實際看到的距離至少 8px */

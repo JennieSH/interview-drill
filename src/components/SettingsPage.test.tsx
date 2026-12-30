@@ -95,3 +95,22 @@ test('外觀和介面語言都可以選，或跟著系統', async () => {
   await choose('介面語言', 'English')
   expect(onSettings.mock.calls).toEqual([[{ uiLang: 'en' }]])
 })
+
+test('只有在 iPhone 的瀏覽器裡，才提醒從主畫面開啟', () => {
+  const title = () => screen.queryByRole('heading', { name: '請從主畫面開啟' })
+  let standalone = false
+  vi.stubGlobal('matchMedia', () => ({ matches: standalone }))
+  setup()
+  expect(title()).toBeNull()
+  cleanup()
+
+  const userAgent = vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X)')
+  setup()
+  expect(title()).toBeTruthy()
+  cleanup()
+
+  standalone = true
+  setup()
+  expect(title()).toBeNull()
+  userAgent.mockRestore()
+})

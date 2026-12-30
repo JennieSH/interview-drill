@@ -106,9 +106,15 @@ export function SettingsPage(props: {
     <>
       <h1>{t.settings}</h1>
       {isIphoneSafari() && (
-        <p className="alert">
-          {t.iphoneSafari}
-        </p>
+        <div className="alert">
+          <h2>{t.iphoneTitle}</h2>
+          <ol>
+            {t.iphoneSteps.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p className="hint">{t.iphoneNote}</p>
+        </div>
       )}
       {/* 面板打開時會蓋住頁面，訊息改顯示在面板裡 */}
       {!plan && !clearing && status}
