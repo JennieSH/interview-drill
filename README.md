@@ -6,7 +6,7 @@ Practice interview questions out loud, using your own notes. The app picks a que
 
 It is for people who keep interview answers in Markdown and prepare in Chinese, English or both. The interface is available in English and Traditional Chinese.
 
-**[Open the app](https://jenniesh.github.io/interview-drill/)** (it starts empty, so you need to import a question bank)
+**[Open the app](https://jenniesh.github.io/interview-drill/)** (it starts empty; load the example or import your own questions)
 
 ## Features
 
@@ -33,7 +33,7 @@ The screenshots show the Chinese interface with the fictional questions in [`exa
 
 To use your own questions:
 
-1. **Prepare a Markdown file.** The home page has two ways to start:
+1. **Prepare a Markdown file.** If you already have one, import it as it is. It works when each question has a heading like `### Q1. Question` under a `## Category` heading, with the answer below. If you use only one language, no language labels are needed. If not, the home page has two ways to start:
    - **Markdown template:** download it and fill it in.
    - **AI prompt:** if your questions are in Word, Notion or another format, copy the prompt and give it to an AI tool with your notes. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
 2. Go to **Settings**, press **Import** and pick your file. You can pick several at once.
@@ -101,7 +101,7 @@ To take out a whole question bank, press **Remove** next to its name in **Settin
 
 1. **Why is the app empty when I open it?**
 
-   The site contains no questions. Load the example or import your own questions first.
+   The app doesn't load any questions by itself. Load the 4 example questions or import your own.
 
 2. **I imported my questions, but they are gone on another browser or device. Why?**
 
