@@ -256,6 +256,9 @@ function Card(props: CardProps) {
 }
 
 function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
+  const arrivedAt = useRef(performance.now())
+  /** 「完成」和自評在同一個位置，避免連點時直接離開 */
+  const tapped = () => performance.now() - arrivedAt.current > TAP_GUARD_MS
   const weak = props.questions.filter((_, i) => props.done[i]?.rating === 'again')
   return (
     <main className="page summary">
@@ -280,17 +283,17 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
           </ul>
         </section>
       )}
+      {props.undoBar}
       <div className="actions">
         {props.error && <p className="alert">{props.error}</p>}
         {weak.length > 0 && (
-          <button className="secondary" onClick={() => props.onRestart(weak)}>
+          <button className="primary" onClick={() => tapped() && props.onRestart(weak)}>
             再練這 {weak.length} 題
           </button>
         )}
-        <button className="primary" onClick={props.onExit}>
+        <button className={weak.length > 0 ? 'secondary' : 'primary'} onClick={() => tapped() && props.onExit()}>
           完成
         </button>
-        {props.undoBar}
       </div>
     </main>
   )

@@ -42,7 +42,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .page {
   max-width: 44rem;
   margin: 0 auto;
-  padding: 1.25rem max(1.25rem, env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom))
+  padding: calc(1.25rem + env(safe-area-inset-top)) max(1.25rem, env(safe-area-inset-right)) calc(6rem + env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
 }
 .page > section + section { margin-top: 2.25rem; }
@@ -114,7 +114,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-top: 1.5rem;
+  margin-top: auto;
   padding: 0.75rem 0;
   background: var(--bg);
   border-top: 1px solid var(--line);
@@ -122,7 +122,9 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .start-bar p { color: var(--muted); font-size: 0.9rem; }
 .start-bar .link { margin-left: 0.35rem; }
 .start-bar .primary { flex: none; }
-.page:has(.start-bar) { padding-bottom: var(--tabs); }
+/* 內容不到一頁時，按鈕也固定在最下面 */
+.page:has(.start-bar) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: var(--tabs); }
+.page > :has(+ .start-bar) { margin-bottom: 1.5rem; }
 
 .section-head { display: flex; align-items: center; justify-content: space-between; margin-top: 2rem; }
 
@@ -197,7 +199,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 /* 練習 */
 .practice { padding-top: 0; padding-bottom: 0; min-height: 100dvh; display: flex; flex-direction: column; }
 /* 下方留白給浮動的「復原」 */
-.practice article { flex: 1; padding: 1.5rem 0 4rem; }
+.practice article { flex: 1 0 auto; padding: 1.5rem 0 4rem; }
 .practice-bar {
   position: sticky;
   top: 0;
@@ -243,6 +245,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   box-shadow: inset 0 0 0 1px var(--line);
   white-space: nowrap;
 }
+.summary { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 0; }
 .summary > * + * { margin-top: 1.75rem; }
 .summary .plain { margin-top: 0.6rem; }
 .answer h2, .followup h2 { margin-bottom: 0.75rem; font-size: 1.2rem; }
@@ -251,10 +254,10 @@ progress::-moz-progress-bar { background: var(--accent); }
 .note h3 { font-size: 0.85rem; color: var(--ok); }
 
 .actions { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 1.5rem; }
-.practice .actions {
+.practice .actions, .summary .actions {
   position: sticky;
   bottom: 0;
-  margin: 0;
+  margin: auto 0 0;
   padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom));
   background: var(--bg);
   border-top: 1px solid var(--line);
@@ -316,9 +319,10 @@ dialog.sheet {
   .tabs .theme { position: absolute; right: 1rem; }
   .tabs [aria-current] { box-shadow: inset 0 -2px var(--accent); }
   .page { padding-top: 2rem; padding-bottom: 3rem; }
-  .page:has(.start-bar) { padding-bottom: 0; }
+  .page:has(.start-bar) { min-height: calc(100dvh - 3.25rem - 1px); padding-bottom: 0; }
+  .summary { padding-bottom: 0; }
   .start-bar { bottom: 0; }
-  .practice .actions { padding-bottom: 1.25rem; }
+  .practice .actions, .summary .actions { padding-bottom: 1.25rem; }
 }
 @media (hover: hover) {
   .keys { display: block; }
