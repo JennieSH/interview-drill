@@ -14,6 +14,7 @@ import {
   type Stored,
 } from './lib/db.ts'
 import { useAutoPersistence } from './lib/persistence.ts'
+import { latestAttempts } from './lib/select.ts'
 import { DEFAULTS, useSettings } from './lib/settings.ts'
 import { useTheme } from './lib/theme.ts'
 import type { Attempt, Question, Rating } from './types.ts'
@@ -31,7 +32,7 @@ export function App() {
   const [stored, setStored] = useState<Stored | null>(null)
   const [error, setError] = useState('')
   const [tab, setTab] = useState<Tab>('home')
-  const [round, setRound] = useState<{ key: number; questions: Question[] } | null>(null)
+  const [round, setRound] = useState<{ key: number; questions: Question[]; before: Map<string, Attempt> } | null>(null)
   const [settings, setSettings, resetSettings] = useSettings()
   const [theme, toggleTheme, chosenTheme, chooseTheme] = useTheme()
   useAutoPersistence()
@@ -70,7 +71,7 @@ export function App() {
       // 要在點擊事件裡直接呼叫，否則 Safari 返回時會跳過這一步
       history.pushState({ practice: true }, '')
     }
-    setRound({ key: Date.now(), questions })
+    setRound({ key: Date.now(), questions, before: latestAttempts(stored.attempts) })
   }
 
   const rate = async (question: Question, rating: Rating): Promise<Attempt | null> => {
@@ -118,6 +119,7 @@ export function App() {
       <PracticePage
         key={round.key}
         questions={round.questions}
+        before={round.before}
         settings={settings}
         onSettings={setSettings}
         error={error}

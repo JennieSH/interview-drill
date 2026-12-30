@@ -122,13 +122,26 @@ test('「下一輪」寫出這輪的熟練度，和開始後的題數一致', as
 
 test('練習設定在面板裡改，只練優先題會顯示在首頁', async () => {
   const user = userEvent.setup()
+  loaded.bank = { ...bank, questions: bank.questions.map((q, i) => ({ ...q, priority: i === 0 })) }
   render(<App />)
   await user.click(await screen.findByRole('button', { name: /練習設定/ }))
   await user.click(button('只練優先題'))
   await user.click(button('完成'))
   expect(screen.queryByRole('dialog')).toBeNull()
   expect(button(/練習設定/).textContent).toContain('只練優先題')
-  expect(screen.getByText('這個範圍沒有題目')).toBeTruthy()
+  expect(button('開始練習 1 題')).toBeTruthy()
+})
+
+test('題庫沒有優先題時不顯示優先按鈕，之前開著的設定也不會讓題目消失', async () => {
+  const user = userEvent.setup()
+  localStorage.setItem('interview-drill-settings-2', JSON.stringify({ priorityOnly: true }))
+  render(<App />)
+  expect(await screen.findByRole('button', { name: '開始練習 2 題' })).toBeTruthy()
+  await user.click(button(/練習設定/))
+  expect(screen.queryByRole('button', { name: '只練優先題' })).toBeNull()
+  await user.click(button('完成'))
+  await user.click(button('題目'))
+  expect(screen.queryByRole('button', { name: '只看優先' })).toBeNull()
 })
 
 test('備份提醒可以關掉，焦點移到範圍', async () => {

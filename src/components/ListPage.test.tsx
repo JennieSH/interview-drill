@@ -77,7 +77,9 @@ test('依熟練度篩選，只練篩選後的題目，再點一次取消', async
 
 test('題庫、優先和搜尋可以一起用，清除篩選後全部恢復', async () => {
   setup()
-  await userEvent.selectOptions(screen.getByRole('combobox', { name: '題庫' }), 's')
+  await userEvent.click(screen.getByRole('combobox', { name: '題庫' }))
+  await userEvent.click(screen.getByRole('option', { name: '甲庫' }))
+  expect(screen.queryByRole('listbox')).toBeNull()
   expect(rows()).toEqual(['English a', 'English b'])
   await click('只看優先')
   expect(rows()).toEqual(['English b'])
@@ -85,4 +87,19 @@ test('題庫、優先和搜尋可以一起用，清除篩選後全部恢復', as
   expect(screen.getByText('沒有符合條件的題目。')).toBeTruthy()
   await click('清除篩選')
   expect(rows()).toHaveLength(3)
+})
+
+test('題庫選單可以用鍵盤選，Esc 和點外面都會關閉', async () => {
+  setup()
+  const select = screen.getByRole('combobox', { name: '題庫' })
+  select.focus()
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{Enter}')
+  expect(select.textContent).toBe('乙庫')
+  expect(rows()).toEqual(['English c'])
+  await userEvent.keyboard(' {Home}{Escape}')
+  expect(screen.queryByRole('listbox')).toBeNull()
+  expect(select.textContent).toBe('乙庫')
+  await userEvent.click(select)
+  await userEvent.click(document.body)
+  expect(screen.queryByRole('listbox')).toBeNull()
 })

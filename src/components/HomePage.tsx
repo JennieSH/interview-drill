@@ -6,7 +6,7 @@ import { hasEnglish } from '../lib/language.ts'
 import { countLevels, latestAttempts, LEVELS, pickRound } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
-import { LevelBar } from './Levels.tsx'
+import { LevelOverview } from './Levels.tsx'
 import { Choice, LEVEL_LABEL, Sheet } from './ui.tsx'
 
 /** 題庫超過這個數量時預設收合，一打開才不會太長 */
@@ -42,7 +42,10 @@ export function HomePage(props: {
 
   const latest = latestAttempts(attempts)
   const bilingual = bank.questions.some(hasEnglish)
-  const inPlay = bank.questions.filter((q) => !settings.priorityOnly || q.priority)
+  const hasPriority = bank.questions.some((q) => q.priority)
+  // 換成沒有優先題的題庫後，之前開著的「只練優先題」不能讓題目全部消失
+  const priorityOnly = hasPriority && settings.priorityOnly
+  const inPlay = bank.questions.filter((q) => !priorityOnly || q.priority)
   // 分類可能在更新題庫後消失，只看還存在的
   const existing = new Set(bank.questions.map(categoryKey))
   const selected = settings.categories.filter((key) => existing.has(key))
@@ -83,7 +86,7 @@ export function HomePage(props: {
             !settings.size && '不限題數',
             settings.seconds ? `${settings.seconds} 秒` : '不計時',
             bilingual && (settings.lang === 'en' ? 'English' : '中文'),
-            settings.priorityOnly && '只練優先題',
+            priorityOnly && '只練優先題',
           ]
             .filter(Boolean)
             .join('・')}
@@ -112,14 +115,7 @@ export function HomePage(props: {
       )}
 
       <section aria-label="熟練度">
-        <LevelBar counts={total} />
-        <ul className="legend">
-          {LEVELS.map((level) => (
-            <li key={level} data-level={level}>
-              {LEVEL_LABEL[level]} <b>{total[level]}</b>
-            </li>
-          ))}
-        </ul>
+        <LevelOverview counts={total} />
       </section>
 
       <section className="scopes">
@@ -203,6 +199,7 @@ export function HomePage(props: {
         <RoundSettings
           settings={settings}
           bilingual={bilingual}
+          hasPriority={hasPriority}
           onSettings={onSettings}
           onClose={() => setChoosing(false)}
         />
@@ -215,6 +212,8 @@ function RoundSettings(props: {
   settings: Settings
   /** 題庫有沒有英文版，沒有就不用選語言 */
   bilingual: boolean
+  /** 題庫有沒有標優先的題目，沒有就不用選 */
+  hasPriority: boolean
   onSettings: (change: Partial<Settings>) => void
   onClose: () => void
 }) {
@@ -241,16 +240,20 @@ function RoundSettings(props: {
           value={settings.size}
           onChange={(size) => onSettings({ size })}
         />
-        <span>題目</span>
-        <Choice
-          label="題目"
-          options={[
-            ['all', '全部'],
-            ['priority', '只練優先題'],
-          ]}
-          value={settings.priorityOnly ? 'priority' : 'all'}
-          onChange={(value) => onSettings({ priorityOnly: value === 'priority' })}
-        />
+        {props.hasPriority && (
+          <>
+            <span>題目</span>
+            <Choice
+              label="題目"
+              options={[
+                ['all', '全部'],
+                ['priority', '只練優先題'],
+              ]}
+              value={settings.priorityOnly ? 'priority' : 'all'}
+              onChange={(value) => onSettings({ priorityOnly: value === 'priority' })}
+            />
+          </>
+        )}
         <span>倒數</span>
         <Choice
           label="倒數"

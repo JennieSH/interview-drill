@@ -5,6 +5,7 @@ import { countLevels, latestAttempts, pickRound, type Level } from '../lib/selec
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
 import { LevelStats } from './Levels.tsx'
+import { Select } from './Select.tsx'
 import { Choice, Inline, LEVEL_LABEL, Tags } from './ui.tsx'
 
 export interface ListFilter {
@@ -42,6 +43,7 @@ export function ListPage(props: {
   }
 
   const set = (change: Partial<ListFilter>) => props.onFilter({ ...filter, ...change })
+  const hasPriority = bank.questions.some((q) => q.priority)
   const latest = latestAttempts(attempts)
   const levelOf = (q: Question): Level => latest.get(q.id)?.rating ?? 'new'
   const text = filter.query.trim().toLowerCase()
@@ -49,7 +51,7 @@ export function ListPage(props: {
     (q) =>
       `${q.title.zh}\n${q.title.en}`.toLowerCase().includes(text) &&
       (!filter.source || q.source === filter.source) &&
-      (!filter.priority || q.priority),
+      (!hasPriority || !filter.priority || q.priority),
   )
   const matches = filter.level ? inScope.filter((q) => levelOf(q) === filter.level) : inScope
   const count = settings.size ? Math.min(settings.size, matches.length) : matches.length
@@ -80,25 +82,21 @@ export function ListPage(props: {
         )}
       </div>
       <div className="filters">
-        <select
-          aria-label="題庫"
+        <Select
+          label="題庫"
+          options={[['', '全部題庫'], ...bank.sources.map((s): [string, string] => [s.code, s.label])]}
           value={filter.source}
-          onChange={(e) => set({ source: e.target.value })}
-        >
-          <option value="">全部題庫</option>
-          {bank.sources.map((s) => (
-            <option key={s.code} value={s.code}>
-              {s.label}
-            </option>
-          ))}
-        </select>
-        <button
-          className="chip"
-          aria-pressed={filter.priority}
-          onClick={() => set({ priority: !filter.priority })}
-        >
-          只看優先
-        </button>
+          onChange={(source) => set({ source })}
+        />
+        {hasPriority && (
+          <button
+            className="chip"
+            aria-pressed={filter.priority}
+            onClick={() => set({ priority: !filter.priority })}
+          >
+            只看優先
+          </button>
+        )}
       </div>
       <LevelStats
         counts={countLevels(inScope, latest)}

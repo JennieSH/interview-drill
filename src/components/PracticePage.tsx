@@ -5,6 +5,7 @@ import { playBeep, prepareSound } from '../lib/sound.ts'
 import { useWakeLock } from '../lib/wakeLock.ts'
 import type { Attempt, Question, Rating } from '../types.ts'
 import { Answer, Choice, Inline, LEVEL_LABEL, Prose, Tags } from './ui.tsx'
+import { LevelOverview } from './Levels.tsx'
 import { elapsedSeconds, formatTime, Timer } from './Timer.tsx'
 
 const RATINGS: Rating[] = ['again', 'ok', 'good']
@@ -16,6 +17,8 @@ const TAP_GUARD_MS = 500
 
 interface Props {
   questions: Question[]
+  /** 這輪開始前，每題最近一次的自評 */
+  before: Map<string, Attempt>
   settings: Settings
   error: string
   onSettings: (change: Partial<Settings>) => void
@@ -275,31 +278,48 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
   /** 「完成」和自評在同一個位置，避免連點時直接離開 */
   const tapped = () => performance.now() - arrivedAt.current > TAP_GUARD_MS
   const weak = props.questions.filter((_, i) => props.done[i]?.rating === 'again')
+  const counts = { again: 0, ok: 0, good: 0, new: 0 }
+  const results = props.questions.map((question, i) => {
+    const { rating } = props.done[i]!
+    counts[rating]++
+    return { question, rating, last: props.before.get(question.id)?.rating }
+  })
+  const rank = (rating: Rating) => RATINGS.indexOf(rating)
+  const better = results.filter((r) => r.last && rank(r.rating) > rank(r.last)).length
+  // 不會的排前面，最需要再看一次
+  results.sort((a, b) => rank(a.rating) - rank(b.rating))
   return (
     <main className="page summary">
       <h1 ref={heading} tabIndex={-1}>
         這輪練了 {props.questions.length} 題
       </h1>
-      <dl className="levels">
-        {RATINGS.map((rating) => (
-          <div key={rating} data-level={rating}>
-            <dt>{LEVEL_LABEL[rating]}</dt>
-            <dd>{props.done.filter((a) => a.rating === rating).length}</dd>
-          </div>
-        ))}
-      </dl>
-      {weak.length > 0 && (
-        <section>
-          <h2>不會的題目</h2>
-          <ul className="plain">
-            {weak.map((q) => (
-              <li key={q.id}>
-                <Inline text={q.title[props.settings.lang]} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {better > 0 && <p className="hint">有 {better} 題比上次熟</p>}
+      <section aria-label="自評結果">
+        <LevelOverview counts={counts} levels={RATINGS} />
+      </section>
+      <section>
+        <h2>這輪的題目</h2>
+        <ul className="results">
+          {results.map(({ question, rating, last }) => (
+            <li key={question.id}>
+              <span className="question-text" lang={shownLang(question, props.settings.lang) === 'zh' ? 'zh-Hant' : 'en'}>
+                <Inline text={question.title[props.settings.lang]} />
+              </span>
+              <span className="change">
+                {last !== rating && (
+                  <>
+                    {LEVEL_LABEL[last ?? 'new']} <span aria-hidden="true">→</span>
+                    <span className="sr-only">變成</span>{' '}
+                  </>
+                )}
+                <span className="level" data-level={rating}>
+                  {LEVEL_LABEL[rating]}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
       <div className="actions">
         {props.undoBar}
         {props.error && <p className="error" role="alert">{props.error}</p>}

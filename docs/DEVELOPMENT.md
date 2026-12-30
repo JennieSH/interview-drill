@@ -79,7 +79,7 @@ If conversion fails, it lists the file names and line numbers to fix, and leaves
 - A short answer can go on one line: `**中文**：答案`, `**English**: Answer`.
 - English is optional for a whole question: leave out the English title and every `**English**` answer. The language switch is then hidden for it. If only part of the English is missing, conversion fails, because that is usually a mistake.
 - Other paragraphs become notes to yourself, shown apart from the answer.
-- Under a `## 優先準備…` heading, lines such as `1. Q4、Q4-1 reason` mark those questions as **優先** (Priority).
+- Under a `## 優先準備…` heading, lines such as `1. Q4、Q4-1 reason` mark those questions as **優先** (Priority). The priority filters are hidden when the bank has none.
 - Questions containing `【確認】` or `[Confirm]` are tagged **待補** (Incomplete). The tag goes away once you replace them all and convert again.
 - **Don't change existing question numbers.** History is matched by number. To insert a question, use a number such as `Q4-1`.
 

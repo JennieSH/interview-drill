@@ -49,7 +49,7 @@ To move a question bank file from a Mac, send it with AirDrop, save it to Files,
 2. Press the line under the number of questions, such as **不計時・中文** (No timer, Chinese), to open **練習設定** (Practice settings). You can set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, the language, and **只練優先題** (Priority only), which limits the round to questions you marked as priority. With a countdown on, you can also turn on a sound for when time is up.
 3. Answer out loud. The app asks your device to keep the screen on for up to 5 minutes per question. Then press **看答案** (Show answer).
 4. Rate yourself **不會** (Don't know), **普通** (So-so) or **熟** (Know it well). If you press the wrong one, use **復原** (Undo).
-5. At the end of the round, you can practice the questions you didn't know again. To leave early, press **結束** (End) or go back.
+5. At the end of the round, you see how each question changed since last time, and can practice the questions you didn't know again. To leave early, press **結束** (End) or go back.
 
 ### Find a question
 

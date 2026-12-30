@@ -35,7 +35,7 @@ h3 { font-size: 1rem; line-height: 1.5; }
 h1, h2, h3 { font-weight: 600; }
 small { font-size: 0.875rem; color: var(--muted); font-weight: 400; }
 
-button, input, select { font: inherit; color: inherit; }
+button, input { font: inherit; color: inherit; }
 button {
   border: 0;
   background: none;
@@ -115,18 +115,6 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .tabs svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tabs [aria-current] { color: var(--accent); font-weight: 600; }
 
-.levels { display: flex; gap: 1.75rem; }
-.levels dt { font-size: 0.875rem; color: var(--muted); }
-.levels dt::before {
-  content: '';
-  display: inline-block;
-  width: 0.55rem;
-  height: 0.55rem;
-  margin-right: 0.35rem;
-  border-radius: 50%;
-  background: var(--level-fill);
-}
-.levels dd { font-size: 1.75rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
 [data-level='again'] { --level: var(--again); --level-fill: var(--again-fill); }
 [data-level='new'] { --level: transparent; --level-fill: transparent; }
 [data-level='ok'] { --level: var(--ok); --level-fill: var(--ok-fill); }
@@ -241,19 +229,33 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   background: var(--bg);
 }
 .search-bar .choice { flex: none; }
-.filters { display: grid; grid-template-columns: 1fr auto; gap: 0.75rem; margin-bottom: 0.75rem; }
-.filters select {
-  min-width: 0;
-  min-height: 2.75rem;
-  padding: 0 2rem 0 0.9rem;
+.filters { display: flex; gap: 0.75rem; margin-bottom: 0.75rem; }
+.select { position: relative; flex: 1; min-width: 0; }
+.select > button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 1rem 0 0.9rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); text-align: left; }
+.select > button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select > button::after { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.select > button[aria-expanded='true']::after { transform: translateY(2px) rotate(225deg); }
+.select ul {
+  position: absolute;
+  inset: calc(100% + 0.25rem) 0 auto;
+  z-index: 2;
+  max-height: 50dvh;
+  margin: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
-  appearance: none;
-  background:
-    linear-gradient(45deg, transparent 50%, var(--muted) 50%) right 1.15rem center / 0.35rem 0.35rem no-repeat,
-    linear-gradient(-45deg, transparent 50%, var(--muted) 50%) right 0.8rem center / 0.35rem 0.35rem no-repeat,
-    var(--surface);
+  background: var(--surface);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
 }
+.select li { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.75rem; padding: 0.5rem 0.65rem; border-radius: 0.5rem; cursor: pointer; }
+.select [data-active='true'] { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.select [aria-selected='true'] { font-weight: 600; }
+.select [aria-selected='true']::after { content: '✓'; }
+/* 上方有固定列、外層會裁切，外框要畫在裡面才看得完整 */
+.search:focus-visible, .filters :focus-visible, .stats :focus-visible { outline-offset: -2px; }
 .search { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); }
 .list-source { margin-top: 2rem; }
 .list-source h3 { position: sticky; top: calc(3.95rem + env(safe-area-inset-top)); margin: 0.5rem 0 0; padding: 0.4rem 0; background: var(--bg); color: var(--muted); font-size: 0.875rem; }
@@ -316,10 +318,14 @@ progress::-moz-progress-bar { background: var(--accent); }
   box-shadow: inset 0 0 0 1px var(--line);
   white-space: nowrap;
 }
-.summary .plain { padding-bottom: 4rem; }
 .summary { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 0; }
-.summary > * + * { margin-top: 1.75rem; }
-.summary .plain { margin-top: 0.6rem; }
+/* 下方留白給浮動的「復原」 */
+.summary > section:last-of-type { padding-bottom: 5rem; }
+.summary > h1 + .hint { margin-top: -1rem; margin-bottom: 1.5rem; }
+.results { margin-top: 0.75rem; padding: 0 1rem; list-style: none; border-radius: 1rem; background: var(--surface); }
+.results li { display: flex; align-items: center; gap: 1rem; min-height: 3.5rem; padding: 0.75rem 0; line-height: 1.45; }
+.results li + li { border-top: 1px solid var(--line); }
+.change { flex: none; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .answer h2, .followup h2 { margin-bottom: 0.75rem; }
 .followup { padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .note { margin-top: 1.25rem; padding: 0.8rem 1rem; border-radius: 0.75rem; background: var(--surface); font-size: 0.875rem; }

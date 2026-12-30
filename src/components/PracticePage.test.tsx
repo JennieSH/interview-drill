@@ -38,7 +38,7 @@ const save = async (q: Question, rating: Rating): Promise<Attempt | null> => ({
   at: 1,
 })
 
-function setup(questions: Question[], rateWith = save) {
+function setup(questions: Question[], rateWith = save, before = new Map<string, Attempt>()) {
   const onRate = vi.fn(rateWith)
   const onUndo = vi.fn(async (_: Attempt) => true)
   function Host() {
@@ -53,6 +53,7 @@ function setup(questions: Question[], rateWith = save) {
     return (
       <PracticePage
         questions={questions}
+        before={before}
         settings={settings}
         error=""
         onSettings={(change) => setSettings({ ...settings, ...change })}
@@ -139,7 +140,7 @@ test('復原上一題的自評，回到那一題的答案重新評分', async ()
   await user.keyboard('q')
   await user.keyboard('  w')
   expect(screen.getByRole('heading', { name: '這輪練了 2 題' })).toBeTruthy()
-  expect(screen.getByText('不會的題目')).toBeTruthy()
+  expect(screen.getByText('這輪的題目')).toBeTruthy()
 })
 
 test('看答案後留下用時，超時會標示', async () => {
@@ -163,7 +164,7 @@ test('只用鍵盤完成一題', async () => {
   await user.keyboard('    ') // 開始倒數 → 看答案 → 看追問 → 看追問的答案
   expect(screen.getByText('因為')).toBeTruthy()
   await user.keyboard('q')
-  expect(await screen.findByText('不會的題目')).toBeTruthy()
+  expect(await screen.findByText('這輪的題目')).toBeTruthy()
   expect(screen.getByText('中文題目 a')).toBeTruthy()
 })
 
@@ -205,4 +206,15 @@ test('只有中文的題目不顯示語言按鈕，選了英文也顯示中文�
   expect(screen.queryByRole('group', { name: '語言' })).toBeNull()
   await user.click(button('看答案'))
   expect(screen.getByText('中文答案')).toBeTruthy()
+})
+
+test('結果頁列出每一題，不會的在前面，並寫出和上次的差別', async () => {
+  const user = userEvent.setup()
+  const last = (id: string, rating: Rating): [string, Attempt] => [id, { id, questionId: id, rating, at: 1 }]
+  setup([question('a'), question('b'), question('c')], save, new Map([last('a', 'again'), last('b', 'again')]))
+  // 依序自評：熟、不會、普通
+  for (const key of ['e', 'q', 'w']) await user.keyboard(`  ${key}`)
+  expect(await screen.findByText('有 1 題比上次熟')).toBeTruthy()
+  const rows = [...document.querySelectorAll('.results li')].map((li) => li.textContent)
+  expect(rows).toEqual(['Question b不會', 'Question c沒練過 →變成 普通', 'Question a不會 →變成 熟'])
 })
