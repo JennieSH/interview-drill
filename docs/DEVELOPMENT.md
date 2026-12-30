@@ -10,7 +10,7 @@ npm run convert:example
 npm run dev
 ```
 
-Open http://localhost:5173, go to **資料** (Data), and import `data/example-bank.json` to try the app with the example questions.
+Open http://localhost:5173, go to **設定** (Settings), and import `data/example-bank.json` to try the app with the example questions.
 
 The dev server always uses port 5173 and stops with an error if the port is taken. Browser data belongs to one address, so a different port would not show your existing questions and history. The local and deployed sites don't share data either. Use a backup file to move it.
 
@@ -39,7 +39,7 @@ To try the examples, run the commands in [Setup](#setup) through `npm run conver
    npm run convert
    ```
 
-5. Import `data/bank.json` on the **資料** (Data) page.
+5. Import `data/bank.json` on the **設定** (Settings) page.
 
 To add another file later, add an entry to `sources`.
 
@@ -152,6 +152,7 @@ git ls-files
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
 | `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
+| `src/lib/wakeLock.ts` | Keeps the screen on during the countdown |
 | `src/lib/theme.ts` | Dark mode |
 | `src/components/` | Pages and UI |
 

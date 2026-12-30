@@ -30,7 +30,7 @@ The screenshots use the fictional questions in [`example/`](example/).
 ## Getting started
 
 1. **Prepare a question bank file.** This step needs a computer and a few terminal commands. Follow [Question banks](docs/DEVELOPMENT.md#question-banks) to build one from the examples or from your own notes.
-2. **Open the app** and go to **資料** (Data).
+2. **Open the app** and go to **設定** (Settings).
 3. Press **選擇檔案** (Choose file) and pick the question bank file.
 4. Look over the changes, then press **套用** (Apply).
 5. Go to **練習** (Practice) and press **開始練習** (Start practice).
@@ -45,11 +45,11 @@ To move a question bank file from a Mac, send it with AirDrop, save it to Files,
 
 ### Practice
 
-1. Choose one or more categories, or leave them all unselected to practice everything. **只練優先題** (Priority only) limits the round to questions you marked as priority.
-2. Open **練習設定** (Practice settings) to set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, and the language. With a countdown on, you can also turn on a sound for when time is up.
+1. Choose one or more categories, or leave them all unselected to practice everything. Press a question bank's name to fold it. **只練優先題** (Priority only) limits the round to questions you marked as priority.
+2. Open **練習設定** (Practice settings) to set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, and the language. With a countdown on, you can also turn on a sound for when time is up, and the app asks your device to keep the screen on.
 3. Answer out loud, then press **看答案** (Show answer).
 4. Rate yourself **不會** (Don't know), **普通** (So-so) or **熟** (Know it well). If you press the wrong one, use **復原** (Undo).
-5. At the end of the round, you can practice the questions you didn't know again.
+5. At the end of the round, you can practice the questions you didn't know again. To leave early, press **結束** (End) or go back.
 
 ### Find a question
 
@@ -69,7 +69,7 @@ They avoid the default keys of the Vimium browser extension.
 
 ### Dark mode
 
-The app follows your system setting. Press the sun or moon in the navigation bar to switch. The choice is remembered in that browser, and switching back to match your system makes the app follow it again.
+The app follows your system setting. To change it, choose **跟隨系統** (System), **淺色** (Light) or **深色** (Dark) under **設定** (Settings). On a wide screen, you can also press the sun or moon in the navigation bar. The choice is remembered in that browser.
 
 ### Update your questions
 
@@ -78,8 +78,8 @@ Edit your notes, build the question bank file again, and import it the same way.
 ## Your data
 
 - **Data stays in one browser.** It survives closing the tab or restarting, but other browsers, private windows and other addresses can't see it. Clearing the site's data or removing the app from the Home Screen deletes it, and it doesn't move to a new device by itself.
-- **Back up regularly.** Press **立即備份** (Back up now) on the **資料** page. A backup has your questions, full history and settings. The home page reminds you when you have new history and more than 30 days have passed since the last backup. You can dismiss the reminder for 14 days.
-- **Persistent storage lowers the risk, but is not a backup.** The app asks the browser not to clear your data automatically, and the **資料** page shows whether the browser agreed.
+- **Back up regularly.** Press **立即備份** (Back up now) on the **設定** page. A backup has your questions, full history and settings. The home page reminds you when you have new history and more than 30 days have passed since the last backup. You can dismiss the reminder for 14 days.
+- **Persistent storage lowers the risk, but is not a backup.** The app asks the browser not to clear your data automatically, and the **設定** page shows whether the browser agreed.
 - **Restore** by importing the backup file in a new browser. If the app has no data yet, your settings come back too.
 - **Combine two devices:** back up A, import on B, back up B, import on A. Records you already have are skipped, so nothing appears twice, and each device keeps its own settings.
 - **Return to an earlier backup:** press **清空全部資料** (Clear all data), then import the file. Importing never removes existing records.
