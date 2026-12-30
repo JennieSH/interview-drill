@@ -6,6 +6,10 @@ Fill this in, then import it on the Settings page. This part is only a guide and
 - Put every question under a "## Category" heading.
 - Write [Confirm] where you are unsure. The app tags the question as Incomplete.
 
+## Priority questions
+
+1. Q1 List the questions to prepare first, so you can practice only those. Delete this part if you don't need it.
+
 ## Introduction
 
 ### Q1. Tell me about yourself
@@ -15,6 +19,8 @@ Fill this in, then import it on the Settings page. This part is only a guide and
 > Write your answer here. Start every line with >.
 >
 > To start a new paragraph, leave a line that has only >.
+
+💡 A note to yourself, such as "keep it under a minute". It is kept apart from the answer.
 
 **Follow-up: Why are you looking for a new job?**
 

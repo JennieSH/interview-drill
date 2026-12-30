@@ -21,6 +21,8 @@ test('兩種語言的範本都能直接匯入', () => {
     const { errors, questions } = checkMarkdown('t.md', template(lang))
     expect(errors).toEqual([])
     expect(questions).toHaveLength(2)
+    expect(questions.map((q) => q.priority)).toEqual([true, false])
+    expect(questions[0]!.blocks.map((b) => b.type)).toEqual([lang, 'note'])
     expect(questions.map(onlyLang)).toEqual(lang === 'zh' ? ['zh', null] : ['en', 'en'])
     expect(convertPrompt(lang)).toContain(template(lang))
   }
