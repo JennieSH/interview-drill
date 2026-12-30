@@ -168,6 +168,10 @@ git ls-files
 
 Edit `RATING_KEYS` and `LANG_KEY` in `src/components/PracticePage.tsx`, and the hint at the bottom of the practice page. The current keys avoid Vimium's defaults, so check for conflicts first.
 
+### Change the app icon
+
+Edit `public/icon.svg`, which is the browser tab icon. Then export `icon-180.png`, `icon-192.png` and `icon-512.png` from it **without the rounded corners**, because phones crop the icon themselves.
+
 ## AI tools
 
 Rules for AI tools are in [AGENTS.md](../AGENTS.md), and `CLAUDE.md` points to it.
