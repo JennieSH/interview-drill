@@ -27,7 +27,7 @@ const bank = (questions: Question[], generatedAt = '2027-01-01T00:00:00.000Z'): 
   sources: [{ code: 't', label: '測試' }],
   questions,
 })
-const settings: Settings = { lang: 'en', seconds: 60, size: 10, sound: true, priorityOnly: true, categories: ['x'] }
+const settings: Settings = { lang: 'en', uiLang: 'en', seconds: 60, size: 10, sound: true, priorityOnly: true, categories: ['x'] }
 const backup = (b: Bank | null, attempts: Attempt[]) =>
   createBackup({ bank: b, attempts, settings, theme: 'dark' }, new Date('2027-03-04T05:06:00Z'))
 const ids = (qs: Question[]) => qs.map((q) => q.id)

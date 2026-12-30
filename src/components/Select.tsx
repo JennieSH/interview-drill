@@ -1,11 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react'
 
 /** 下拉選單。焦點一直留在按鈕上，用方向鍵移動、Enter 或空白鍵選取、Esc 關閉。 */
-export function Select(props: {
+export function Select<T extends string>(props: {
   label: string
-  options: [value: string, text: string][]
-  value: string
-  onChange: (value: string) => void
+  options: [value: T, text: string][]
+  value: T
+  onChange: (value: T) => void
 }) {
   const { options, value } = props
   const id = useId()

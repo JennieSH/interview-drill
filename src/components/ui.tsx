@@ -1,15 +1,9 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
-import type { Level } from '../lib/select.ts'
+import { useT } from '../lib/i18n.ts'
+import { htmlLang } from '../lib/language.ts'
 import type { Block, Lang, Question } from '../types.ts'
-
-export const LEVEL_LABEL: Record<Level, string> = {
-  again: '不會',
-  new: '沒練過',
-  ok: '普通',
-  good: '熟',
-}
 
 const plugins = [remarkGfm]
 
@@ -47,15 +41,16 @@ export const Prose = ({ md }: { md: string }) => (
 )
 
 export function Answer({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
+  const t = useT()
   const notes = blocks.filter((b) => b.type === 'note')
   return (
     <>
-      <div lang={lang === 'zh' ? 'zh-Hant' : 'en'}>
+      <div lang={htmlLang(lang)}>
         {blocks.map((b, i) => (b.type === lang || b.type === 'both') && <Prose key={i} md={b.md} />)}
       </div>
       {notes.length > 0 && (
         <aside className="note">
-          <h3>給自己的提醒</h3>
+          <h3>{t.notes}</h3>
           {notes.map((b, i) => (
             <Prose key={i} md={b.md} />
           ))}
@@ -65,12 +60,15 @@ export function Answer({ blocks, lang }: { blocks: Block[]; lang: Lang }) {
   )
 }
 
-export const Tags = ({ question }: { question: Question }) => (
-  <>
-    {question.priority && <span className="tag">優先</span>}
-    {question.pending && <span className="tag tag-pending">待補</span>}
-  </>
-)
+export function Tags({ question }: { question: Question }) {
+  const { tags } = useT()
+  return (
+    <>
+      {question.priority && <span className="tag">{tags.priority}</span>}
+      {question.pending && <span className="tag tag-pending">{tags.pending}</span>}
+    </>
+  )
+}
 
 /** 手機從底部出現、電腦置中的面板。按 Esc、按外面或取消都會關閉。 */
 export function Sheet(props: { title: string; actions: ReactNode; onClose: () => void; children: ReactNode }) {

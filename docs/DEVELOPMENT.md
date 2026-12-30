@@ -10,7 +10,7 @@ npm run convert:example
 npm run dev
 ```
 
-Open http://localhost:5173, go to **設定** (Settings), and import `data/example-bank.json` to try the app with the example questions.
+Open http://localhost:5173, go to **Settings**, and import `data/example-bank.json` to try the app with the example questions.
 
 The dev server always uses port 5173 and stops with an error if the port is taken. Browser data belongs to one address, so a different port would not show your existing questions and history. The local and deployed sites don't share data either. Use a backup file to move it.
 
@@ -39,7 +39,7 @@ To try the examples, run the commands in [Setup](#setup) through `npm run conver
    npm run convert
    ```
 
-5. Import `data/bank.json` on the **設定** (Settings) page.
+5. Import `data/bank.json` on the **Settings** page.
 
 To add another file later, add an entry to `sources`.
 
@@ -77,10 +77,13 @@ If conversion fails, it lists the file names and line numbers to fix, and leaves
 ```
 
 - A short answer can go on one line: `**中文**：答案`, `**English**: Answer`.
-- English is optional for a whole question: leave out the English title and every `**English**` answer. The language switch is then hidden for it. If only part of the English is missing, conversion fails, because that is usually a mistake.
+- A question can be in one language only. The language switch is then hidden for it.
+  - Chinese only: leave out the English title and every `**English**` answer.
+  - English only: write the English question after the number (`### Q1. Tell me about yourself`), leave out every `**中文**` answer, and write follow-ups as `**Follow-up: Why?**`.
+  - If only part of a language is missing, conversion fails, because that is usually a mistake.
 - Other paragraphs become notes to yourself, shown apart from the answer.
-- Under a `## 優先準備…` heading, lines such as `1. Q4、Q4-1 reason` mark those questions as **優先** (Priority). The priority filters are hidden when the bank has none.
-- Questions containing `【確認】` or `[Confirm]` are tagged **待補** (Incomplete). The tag goes away once you replace them all and convert again.
+- Under a `## 優先準備…` or `## Priority questions` heading, lines such as `1. Q4、Q4-1 reason` or `1. Q4, Q4-1 reason` mark those questions as **Priority**. The priority filters are hidden when the bank has none.
+- Questions containing `【確認】` or `[Confirm]` are tagged **Incomplete**. The tag goes away once you replace them all and convert again.
 - **Don't change existing question numbers.** History is matched by number. To insert a question, use a number such as `Q4-1`.
 
 ### Where to keep backups
@@ -153,7 +156,8 @@ git ls-files
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
 | `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
-| `src/lib/language.ts` | Whether a question has an English version |
+| `src/lib/i18n.ts` | All interface text, in Chinese and English |
+| `src/lib/language.ts` | Which languages a question has |
 | `src/lib/wakeLock.ts` | Keeps the screen on while answering, for up to 5 minutes |
 | `src/lib/theme.ts` | Dark mode |
 | `src/components/` | Pages and UI |
@@ -163,6 +167,10 @@ git ls-files
 - Importing a backup only adds records whose ID is not already there. It never replaces or removes records. Settings are restored only when the app has no data.
 - Backups made before `app`, `settings` and `theme` were added must keep working. Give new fields a default, and raise `version` only when older versions of the site can't read the file.
 - All sites under the same `github.io` account share browser storage. Start every storage name with `interview-drill`, and never call `localStorage.clear()` or delete databases you don't own.
+
+### Change the interface text
+
+Edit `zh` and `en` in `src/lib/i18n.ts`. `npx tsc` fails if one language is missing a text. English is longer, so check it at phone width. The convert command prints its messages in Chinese only.
 
 ### Change the keyboard shortcuts
 

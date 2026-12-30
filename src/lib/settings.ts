@@ -6,11 +6,13 @@ export type { Settings }
 // 改預設值時把版本加一，已存過設定的瀏覽器才會套用新的預設
 const KEY = 'interview-drill-settings-2'
 const OLD_KEY = 'interview-drill-settings'
-export const DEFAULTS: Settings = { lang: 'zh', seconds: 0, size: 5, sound: false, priorityOnly: false, categories: [] }
+export const DEFAULTS: Settings = { lang: 'zh', uiLang: null, seconds: 0, size: 5, sound: false, priorityOnly: false, categories: [] }
 
 function load(): Settings {
   try {
-    return { ...DEFAULTS, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const saved = localStorage.getItem(KEY)
+    // 以前只有中文介面，已經在用的人不要突然變成英文
+    return saved ? { ...DEFAULTS, uiLang: 'zh', ...JSON.parse(saved) } : DEFAULTS
   } catch {
     return DEFAULTS
   }

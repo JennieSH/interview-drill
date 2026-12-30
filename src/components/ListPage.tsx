@@ -1,12 +1,13 @@
 import type { Stored } from '../lib/db.ts'
 import { groupQuestions } from '../lib/group.ts'
-import { hasEnglish, shownLang } from '../lib/language.ts'
+import { useT } from '../lib/i18n.ts'
+import { htmlLang, isBilingual, shownLang } from '../lib/language.ts'
 import { countLevels, latestAttempts, pickRound, type Level } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
 import { LevelStats } from './Levels.tsx'
 import { Select } from './Select.tsx'
-import { Choice, Inline, LEVEL_LABEL, Tags } from './ui.tsx'
+import { Choice, Inline, Tags } from './ui.tsx'
 
 export interface ListFilter {
   query: string
@@ -31,13 +32,14 @@ export function ListPage(props: {
   onFilter: (filter: ListFilter) => void
   onStart: (questions: Question[]) => void
 }) {
+  const t = useT()
   const { filter, settings } = props
   const { bank, attempts } = props.stored
   if (!bank) {
     return (
       <>
-        <h1>題目</h1>
-        <p className="empty">匯入題庫後，這裡會列出所有題目。</p>
+        <h1>{t.questions}</h1>
+        <p className="empty">{t.listEmpty}</p>
       </>
     )
   }
@@ -59,19 +61,19 @@ export function ListPage(props: {
 
   return (
     <>
-      <h1>題目</h1>
+      <h1>{t.questions}</h1>
       <div className="search-bar">
         <input
           type="search"
           className="search"
-          placeholder="搜尋題目"
-          aria-label="搜尋題目"
+          placeholder={t.search}
+          aria-label={t.search}
           value={filter.query}
           onChange={(e) => set({ query: e.target.value })}
         />
-        {bank.questions.some(hasEnglish) && (
+        {bank.questions.some(isBilingual) && (
           <Choice
-            label="題目語言"
+            label={t.questionLanguage}
             options={[
               ['en', 'EN'],
               ['zh', '中'],
@@ -83,8 +85,8 @@ export function ListPage(props: {
       </div>
       <div className="filters">
         <Select
-          label="題庫"
-          options={[['', '全部題庫'], ...bank.sources.map((s): [string, string] => [s.code, s.label])]}
+          label={t.bank}
+          options={[['', t.allBanks], ...bank.sources.map((s): [string, string] => [s.code, s.label])]}
           value={filter.source}
           onChange={(source) => set({ source })}
         />
@@ -94,7 +96,7 @@ export function ListPage(props: {
             aria-pressed={filter.priority}
             onClick={() => set({ priority: !filter.priority })}
           >
-            只看優先
+            {t.showPriority}
           </button>
         )}
       </div>
@@ -104,14 +106,14 @@ export function ListPage(props: {
         onSelect={(level) => set({ level })}
       />
 
-      {matches.length === 0 && <p className="empty">沒有符合條件的題目。</p>}
+      {matches.length === 0 && <p className="empty">{t.noMatch}</p>}
       {groupQuestions(bank, matches).map(({ source, categories }) => (
         <section key={source.code} className="list-source">
           <h2>{source.label}</h2>
           {categories.map((category) => (
             <section key={category.key}>
               <h3>
-                {category.name} <small>{category.questions.length}</small>
+                {category.name[t.lang]} <small>{category.questions.length}</small>
               </h3>
               <ul className="questions">
                 {category.questions.map((q) => {
@@ -119,10 +121,10 @@ export function ListPage(props: {
                   return (
                     <li key={q.id}>
                       <button data-level={level} onClick={() => props.onStart([q])}>
-                        <span className="question-text" lang={shownLang(q, settings.lang) === 'zh' ? 'zh-Hant' : 'en'}>
+                        <span className="question-text" lang={htmlLang(shownLang(q, settings.lang))}>
                           <Inline text={q.title[settings.lang]} /> <Tags question={q} />
                         </span>
-                        <span className={level === 'new' ? 'sr-only' : 'level'}>{LEVEL_LABEL[level]}</span>
+                        <span className={level === 'new' ? 'sr-only' : 'level'}>{t.levels[level]}</span>
                       </button>
                     </li>
                   )
@@ -135,10 +137,10 @@ export function ListPage(props: {
 
       <div className="start-bar">
         <p>
-          {filtered ? '符合' : '全部'} {matches.length} 題
+          {filtered ? t.matchCount(matches.length) : t.allCount(matches.length)}
           {filtered && (
             <button className="link" onClick={() => props.onFilter(NO_FILTER)}>
-              清除篩選
+              {t.clearFilters}
             </button>
           )}
         </p>
@@ -147,7 +149,7 @@ export function ListPage(props: {
           disabled={count === 0}
           onClick={() => props.onStart(pickRound(matches, attempts, settings.size || Infinity))}
         >
-          {count ? `練習 ${count} 題` : '沒有題目'}
+          {count ? t.practiceCount(count) : t.noQuestions}
         </button>
       </div>
     </>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useT } from '../lib/i18n.ts'
 
 export const formatTime = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -9,6 +10,7 @@ export const elapsedSeconds = (startedAt: number, now: number) =>
 /** 用開始時間計算，手機鎖定或切到別的 App 再回來，時間還是對的。 */
 export function Timer(props: { startedAt: number; seconds: number; onOver: () => void }) {
   const { startedAt, seconds } = props
+  const t = useT()
   const [now, setNow] = useState(startedAt)
   const onOver = useRef(props.onOver)
 
@@ -29,7 +31,7 @@ export function Timer(props: { startedAt: number; seconds: number; onOver: () =>
         {over ? `+${formatTime(elapsed - seconds)}` : formatTime(seconds - elapsed)}
       </span>
       <progress max={seconds} value={Math.min(elapsed, seconds)} aria-hidden="true" />
-      <p role="status">{over ? '時間到，把這句話講完。' : ''}</p>
+      <p role="status">{over ? t.timeUp : ''}</p>
     </div>
   )
 }

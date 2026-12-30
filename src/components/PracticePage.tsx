@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { hasEnglish, shownLang } from '../lib/language.ts'
+import { useT } from '../lib/i18n.ts'
+import { htmlLang, isBilingual, shownLang } from '../lib/language.ts'
 import type { Settings } from '../lib/settings.ts'
 import { playBeep, prepareSound } from '../lib/sound.ts'
 import { useWakeLock } from '../lib/wakeLock.ts'
 import type { Attempt, Question, Rating } from '../types.ts'
-import { Answer, Choice, Inline, LEVEL_LABEL, Prose, Tags } from './ui.tsx'
+import { Answer, Choice, Inline, Prose, Tags } from './ui.tsx'
 import { LevelOverview } from './Levels.tsx'
 import { elapsedSeconds, formatTime, Timer } from './Timer.tsx'
 
@@ -30,6 +31,7 @@ interface Props {
 }
 
 export function PracticePage(props: Props) {
+  const t = useT()
   const [done, setDone] = useState<Attempt[]>([])
   /** 復原後回到的題目，直接顯示答案，讓使用者重新自評。 */
   const [reopened, setReopened] = useState(false)
@@ -44,9 +46,9 @@ export function PracticePage(props: Props) {
   }
   const undoBar = last && (
     <p className="undo">
-      上一題自評：{LEVEL_LABEL[last.rating]}
+      {t.lastRating(t.levels[last.rating])}
       <button className="link" onClick={() => void undo()}>
-        復原
+        {t.undo}
       </button>
     </p>
   )
@@ -78,8 +80,9 @@ interface CardProps extends Props {
 }
 
 function Card(props: CardProps) {
+  const t = useT()
   const { question, settings, onSettings } = props
-  const bilingual = hasEnglish(question)
+  const bilingual = isBilingual(question)
   const lang = shownLang(question, settings.lang)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [used, setUsed] = useState<number | null>(null)
@@ -97,11 +100,11 @@ function Card(props: CardProps) {
   const canStart = settings.seconds > 0 && startedAt === null && step === 0
   const nextLabel =
     step === 0
-      ? '看答案'
+      ? t.showAnswer
       : step % 2 === 0
-        ? '看追問的答案'
+        ? t.showFollowupAnswer
         : visibleFollowups < followups.length
-          ? `看追問（${visibleFollowups + 1} / ${followups.length}）`
+          ? t.showFollowup(visibleFollowups + 1, followups.length)
           : null
 
   const heading = useRef<HTMLHeadingElement>(null)
@@ -146,14 +149,14 @@ function Card(props: CardProps) {
     <main className="page practice">
       <header className="practice-bar">
         <button className="link" onClick={props.onExit}>
-          結束
+          {t.end}
         </button>
         <span>
           {props.number} / {props.questions.length}
         </span>
         {bilingual && (
           <Choice
-            label="語言"
+            label={t.language}
             options={[
               ['en', 'EN'],
               ['zh', '中'],
@@ -169,7 +172,7 @@ function Card(props: CardProps) {
         <p className="meta">
           {question.category[lang]} <Tags question={question} />
         </p>
-        <h1 ref={heading} tabIndex={-1} className="prompt" lang={lang === 'zh' ? 'zh-Hant' : 'en'}>
+        <h1 ref={heading} tabIndex={-1} className="prompt" lang={htmlLang(lang)}>
           <Inline text={question.title[lang]} />
         </h1>
         {question.blocks.map((b, i) => b.type === 'prompt' && <Prose key={i} md={b.md} />)}
@@ -186,8 +189,8 @@ function Card(props: CardProps) {
           <section className="answer">
             {used !== null && (
               <p className="used" data-over={used > settings.seconds}>
-                用時 {formatTime(used)} / {formatTime(settings.seconds)}
-                {used > settings.seconds && `，超時 ${formatTime(used - settings.seconds)}`}
+                {t.used(formatTime(used), formatTime(settings.seconds))}
+                {used > settings.seconds && t.overBy(formatTime(used - settings.seconds))}
               </p>
             )}
             <Answer blocks={question.blocks} lang={lang} />
@@ -209,7 +212,7 @@ function Card(props: CardProps) {
             ref={i === visibleFollowups - 1 ? newestFollowup : undefined}
           >
             <p className="meta">
-              追問 {i + 1} / {followups.length}
+              {t.followup(i + 1, followups.length)}
             </p>
             <h2>
               <Inline text={f.title[lang]} />
@@ -224,7 +227,7 @@ function Card(props: CardProps) {
         {props.error && <p className="error" role="alert">{props.error}</p>}
         {canStart && (
           <button className="primary" onClick={start}>
-            開始倒數
+            {t.startCountdown}
           </button>
         )}
         {step > 0 && nextLabel && (
@@ -234,7 +237,7 @@ function Card(props: CardProps) {
         )}
         {/* 「看答案」和自評都固定在最下排，位置不會因為有沒有追問而改變 */}
         {step > 0 && (
-          <div className="ratings" role="group" aria-label="自評">
+          <div className="ratings" role="group" aria-label={t.rate}>
             {RATINGS.map((rating, i) => (
               <button
                 key={rating}
@@ -243,7 +246,7 @@ function Card(props: CardProps) {
                   if (performance.now() - steppedAt.current > TAP_GUARD_MS) void rate(rating)
                 }}
               >
-                {LEVEL_LABEL[rating]} <kbd>{RATING_KEYS[i]}</kbd>
+                {t.levels[rating]} <kbd>{RATING_KEYS[i]}</kbd>
               </button>
             ))}
           </div>
@@ -259,10 +262,10 @@ function Card(props: CardProps) {
           </button>
         )}
         <p className="keys">
-          <kbd>空白鍵</kbd> 下一步　<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> 自評
+          <kbd>{t.spaceKey}</kbd> {t.nextStep}　<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> {t.rate}
           {bilingual && (
             <>
-              　<kbd>C</kbd> 切換語言
+              　<kbd>C</kbd> {t.switchLanguage}
             </>
           )}
         </p>
@@ -272,6 +275,7 @@ function Card(props: CardProps) {
 }
 
 function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
+  const t = useT()
   const arrivedAt = useRef(performance.now())
   const heading = useRef<HTMLHeadingElement>(null)
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
@@ -291,29 +295,29 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
   return (
     <main className="page summary">
       <h1 ref={heading} tabIndex={-1}>
-        這輪練了 {props.questions.length} 題
+        {t.summaryTitle(props.questions.length)}
       </h1>
-      {better > 0 && <p className="hint">有 {better} 題比上次熟</p>}
-      <section aria-label="自評結果">
+      {better > 0 && <p className="hint">{t.improved(better)}</p>}
+      <section aria-label={t.results}>
         <LevelOverview counts={counts} levels={RATINGS} />
       </section>
       <section>
-        <h2>這輪的題目</h2>
+        <h2>{t.roundQuestions}</h2>
         <ul className="results">
           {results.map(({ question, rating, last }) => (
             <li key={question.id}>
-              <span className="question-text" lang={shownLang(question, props.settings.lang) === 'zh' ? 'zh-Hant' : 'en'}>
+              <span className="question-text" lang={htmlLang(shownLang(question, props.settings.lang))}>
                 <Inline text={question.title[props.settings.lang]} />
               </span>
               <span className="change">
                 {last !== rating && (
                   <>
-                    {LEVEL_LABEL[last ?? 'new']} <span aria-hidden="true">→</span>
-                    <span className="sr-only">變成</span>{' '}
+                    {t.levels[last ?? 'new']} <span aria-hidden="true">→</span>
+                    <span className="sr-only">{t.became}</span>{' '}
                   </>
                 )}
                 <span className="level" data-level={rating}>
-                  {LEVEL_LABEL[rating]}
+                  {t.levels[rating]}
                 </span>
               </span>
             </li>
@@ -325,11 +329,11 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
         {props.error && <p className="error" role="alert">{props.error}</p>}
         {weak.length > 0 && (
           <button className="primary" onClick={() => tapped() && props.onRestart(weak)}>
-            再練這 {weak.length} 題
+            {t.practiceAgain(weak.length)}
           </button>
         )}
         <button className={weak.length > 0 ? 'secondary' : 'primary'} onClick={() => tapped() && props.onExit()}>
-          完成
+          {t.done}
         </button>
       </div>
     </main>

@@ -13,6 +13,8 @@ import {
   saveReminderDismissed,
   type Stored,
 } from './lib/db.ts'
+import { I18n, MESSAGES, systemLang } from './lib/i18n.ts'
+import { htmlLang } from './lib/language.ts'
 import { useAutoPersistence } from './lib/persistence.ts'
 import { latestAttempts } from './lib/select.ts'
 import { DEFAULTS, useSettings } from './lib/settings.ts'
@@ -21,10 +23,10 @@ import type { Attempt, Question, Rating } from './types.ts'
 
 type Tab = 'home' | 'list' | 'settings'
 /** 分頁、名稱、圖示（24x24 的線條） */
-const TABS: [Tab, string, string][] = [
-  ['home', '練習', 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5'],
-  ['list', '題目', 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
-  ['settings', '設定', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'],
+const TABS: [Tab, 'practice' | 'questions' | 'settings', string][] = [
+  ['home', 'practice', 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5'],
+  ['list', 'questions', 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
+  ['settings', 'settings', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'],
 ]
 const TOP: Record<Tab, number> = { home: 0, list: 0, settings: 0 }
 
@@ -36,13 +38,19 @@ export function App() {
   const [settings, setSettings, resetSettings] = useSettings()
   const [theme, toggleTheme, chosenTheme, chooseTheme] = useTheme()
   useAutoPersistence()
+  const uiLang = settings.uiLang ?? systemLang()
+  const t = MESSAGES[uiLang]
   const [filter, setFilter] = useState(NO_FILTER)
   /** 每個分頁各自記住捲動位置 */
   const scrolls = useRef({ ...TOP })
 
   useEffect(() => {
-    loadAll().then(setStored, (e: Error) => setError(`無法讀取這個瀏覽器的資料：${e.message}`))
+    loadAll().then(setStored, (e: Error) => setError(t.loadFailed(e.message)))
   }, [])
+
+  useEffect(() => {
+    document.documentElement.lang = htmlLang(uiLang)
+  }, [uiLang])
 
   useEffect(() => {
     // 捲動位置由下面的 effect 決定，不要讓瀏覽器在返回時自己捲
@@ -79,7 +87,7 @@ export function App() {
     try {
       await saveAttempt(attempt)
     } catch (e) {
-      setError(`這題的自評沒有存成功，請再按一次：${(e as Error).message}`)
+      setError(t.rateFailed((e as Error).message))
       return null
     }
     setError('')
@@ -91,7 +99,7 @@ export function App() {
     try {
       await deleteAttempt(attempt.id)
     } catch (e) {
-      setError(`沒有復原成功，請再按一次：${(e as Error).message}`)
+      setError(t.undoFailed((e as Error).message))
       return false
     }
     setError('')
@@ -116,38 +124,40 @@ export function App() {
 
   if (round) {
     return (
-      <PracticePage
-        key={round.key}
-        questions={round.questions}
-        before={round.before}
-        settings={settings}
-        onSettings={setSettings}
-        error={error}
-        onRate={rate}
-        onUndo={undo}
-        onRestart={start}
-        onExit={() => {
-          setError('')
-          setRound(null)
-          if (history.state?.practice) history.back()
-        }}
-      />
+      <I18n value={t}>
+        <PracticePage
+          key={round.key}
+          questions={round.questions}
+          before={round.before}
+          settings={settings}
+          onSettings={setSettings}
+          error={error}
+          onRate={rate}
+          onUndo={undo}
+          onRestart={start}
+          onExit={() => {
+            setError('')
+            setRound(null)
+            if (history.state?.practice) history.back()
+          }}
+        />
+      </I18n>
     )
   }
 
   return (
-    <>
-      <nav className="tabs" aria-label="主選單">
+    <I18n value={t}>
+      <nav className="tabs" aria-label={t.nav}>
         {TABS.map(([id, label, icon]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={icon} />
             </svg>
-            {label}
+            {t[label]}
           </button>
         ))}
         {/* 只在寬螢幕顯示，手機在「設定」裡切換 */}
-        <button className="theme" role="switch" aria-checked={theme === 'dark'} aria-label="深色模式" title="深色模式" onClick={toggleTheme}>
+        <button className="theme" role="switch" aria-checked={theme === 'dark'} aria-label={t.darkMode} title={t.darkMode} onClick={toggleTheme}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             {theme === 'dark' ? (
               <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z" />
@@ -188,6 +198,7 @@ export function App() {
             stored={stored}
             settings={settings}
             theme={chosenTheme}
+            onSettings={setSettings}
             onPractice={() => openAtTop('home')}
             onTheme={chooseTheme}
             onImport={async (plan) => {
@@ -216,6 +227,6 @@ export function App() {
           />
         )}
       </main>
-    </>
+    </I18n>
   )
 }

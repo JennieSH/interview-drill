@@ -4,14 +4,14 @@ English | [繁體中文](README.zh-TW.md)
 
 Practice interview questions out loud, using your own notes. The app picks a question, you answer it aloud, compare with the answer you wrote, and rate yourself.
 
-It is for people who keep interview answers in Markdown and prepare in both Chinese and English. The interface is in Traditional Chinese.
+It is for people who keep interview answers in Markdown and prepare in Chinese, English or both. The interface is available in English and Traditional Chinese.
 
 **[Open the app](https://jenniesh.github.io/interview-drill/)** (it starts empty, so you need to import a question bank)
 
 ## Features
 
-- **Spend more time on weak spots.** Questions you rated **不會** (Don't know) come back sooner, mixed in with other questions.
-- **Prepare in two languages.** Switch any question and answer between Chinese and English while you practice. English is optional: the language switch is hidden for questions that only have Chinese.
+- **Spend more time on weak spots.** Questions you rated **Weak** come back sooner, mixed in with other questions.
+- **Prepare in two languages.** Switch any question and answer between Chinese and English while you practice. You can also write a question in just one of them, and the language switch is hidden for it.
 - **Rehearse follow-ups too.** Follow-up questions appear one at a time, with their answers hidden until you ask.
 - **Keep your answers private.** Questions and practice history stay on your device, and the app opens without a network connection after the first visit.
 
@@ -25,15 +25,15 @@ Dark mode on a computer:
 
 <img src="docs/screenshots/desktop-dark.png" width="800" alt="Question list in dark mode at desktop width">
 
-The screenshots use the fictional questions in [`example/`](example/).
+The screenshots show the Chinese interface with the fictional questions in [`example/`](example/).
 
 ## Getting started
 
 1. **Prepare a question bank file.** This step needs a computer and a few terminal commands. Follow [Question banks](docs/DEVELOPMENT.md#question-banks) to build one from the examples or from your own notes.
-2. **Open the app** and go to **設定** (Settings).
-3. Press **匯入** (Import) and pick the question bank file.
-4. Look over the changes, then press **套用** (Apply).
-5. Go to **練習** (Practice) and press **開始練習** (Start practice).
+2. **Open the app** and go to **Settings**.
+3. Press **Import** and pick the question bank file.
+4. Look over the changes, then press **Apply**.
+5. Go to **Practice** and press the button at the bottom, such as **Practice 5 questions**.
 
 ### On iPhone
 
@@ -46,14 +46,14 @@ To move a question bank file from a Mac, send it with AirDrop, save it to Files,
 ### Practice
 
 1. The home page shows what the next round contains. To narrow it down, press a question bank's name to open it and choose one or more categories. Leave them all unselected to practice everything.
-2. Press the line under the number of questions, such as **不計時・中文** (No timer, Chinese), to open **練習設定** (Practice settings). You can set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, the language, and **只練優先題** (Priority only), which limits the round to questions you marked as priority and appears only if you marked some. With a countdown on, you can also turn on a sound for when time is up.
-3. Answer out loud. The app asks your device to keep the screen on for up to 5 minutes per question. Then press **看答案** (Show answer).
-4. Rate yourself **不會** (Don't know), **普通** (So-so) or **熟** (Know it well). If you press the wrong one, use **復原** (Undo).
-5. At the end of the round, you see how each question changed since last time, and can practice the questions you didn't know again. To leave early, press **結束** (End) or go back.
+2. Press the line under the number of questions, such as **No timer · 中文**, to open **Practice settings**. You can set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, the question language, and **Priority only**, which limits the round to questions you marked as priority and appears only if you marked some. With a countdown on, you can also turn on a sound for when time is up.
+3. Answer out loud. The app asks your device to keep the screen on for up to 5 minutes per question. Then press **Show answer**.
+4. Rate yourself **Weak**, **So-so** or **Solid**. If you press the wrong one, use **Undo**.
+5. At the end of the round, you see how each question changed since last time, and can practice the ones you rated **Weak** again. To leave early, press **End** or go back.
 
 ### Find a question
 
-**題目** (Questions) lists everything. Search by title, filter by question bank, level or priority, then press a question to practice only that one.
+**Questions** lists everything. Search by title, filter by question bank, level or priority, then press a question to practice only that one.
 
 ### Keyboard shortcuts
 
@@ -62,14 +62,18 @@ These work during practice:
 | Key | Action |
 |---|---|
 | `Space` | Next step |
-| `Q` `W` `E` | Rate **不會** / **普通** / **熟** after seeing the answer |
-| `C` | Switch language |
+| `Q` `W` `E` | Rate **Weak** / **So-so** / **Solid** after seeing the answer |
+| `C` | Switch the question language |
 
 They avoid the default keys of the Vimium browser extension.
 
+### App language
+
+The interface follows your browser's language: Chinese if it is set to Chinese, English otherwise. To change it, choose **System**, **中文** or **English** next to **Language** in **Settings**. This is separate from the language of your questions.
+
 ### Dark mode
 
-The app follows your system setting. To change it, choose **系統** (System), **淺色** (Light) or **深色** (Dark) under **設定** (Settings). On a wide screen, you can also press the sun or moon in the navigation bar. The choice is remembered in that browser.
+The app follows your system setting. To change it, choose **System**, **Light** or **Dark** next to **Theme** in **Settings**. On a wide screen, you can also press the sun or moon in the navigation bar. The choice is remembered in that browser.
 
 ### Update your questions
 
@@ -78,11 +82,11 @@ Edit your notes, build the question bank file again, and import it the same way.
 ## Your data
 
 - **Data stays in one browser.** It survives closing the tab or restarting, but other browsers, private windows and other addresses can't see it. Clearing the site's data or removing the app from the Home Screen deletes it, and it doesn't move to a new device by itself.
-- **Back up regularly.** Press **立即備份** (Back up now) on the **設定** page. A backup has your questions, full history and settings. The home page reminds you when you have new history and more than 30 days have passed since the last backup. You can dismiss the reminder for 14 days.
-- **Persistent storage lowers the risk, but is not a backup.** The app asks the browser not to clear your data automatically, and the **設定** page shows whether the browser agreed.
+- **Back up regularly.** Press **Back up now** on the **Settings** page. A backup has your questions, full history and settings. The home page reminds you when you have new history and more than 30 days have passed since the last backup. You can dismiss the reminder for 14 days.
+- **Persistent storage lowers the risk, but is not a backup.** The app asks the browser not to clear your data automatically, and the **Settings** page shows whether the browser agreed.
 - **Restore** by importing the backup file in a new browser. If the app has no data yet, your settings come back too.
 - **Combine two devices:** back up A, import on B, back up B, import on A. Records you already have are skipped, so nothing appears twice, and each device keeps its own settings.
-- **Return to an earlier backup:** press **清空全部資料** (Clear all data), then import the file. Importing never removes existing records.
+- **Return to an earlier backup:** press **Clear all data**, then import the file. Importing never removes existing records.
 - **Backups are not encrypted.** They contain personal information, so don't put them anywhere public or shared.
 
 ## FAQ

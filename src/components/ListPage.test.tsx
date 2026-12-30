@@ -22,7 +22,7 @@ const question = (id: string, change: Partial<Question> = {}): Question => ({
 function setup() {
   const onStart = vi.fn()
   const settings: Settings = {
-    lang: 'en',
+    lang: 'en', uiLang: null,
     seconds: 60,
     size: 5,
     sound: false,

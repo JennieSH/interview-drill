@@ -58,7 +58,10 @@ export interface Attempt {
 export type Theme = 'light' | 'dark'
 
 export interface Settings {
+  /** 題目的語言 */
   lang: Lang
+  /** 介面的語言，null 代表跟著系統 */
+  uiLang: Lang | null
   /** 倒數秒數，0 代表關閉 */
   seconds: 0 | 60 | 120
   /** 一輪的題數，0 代表不限 */

@@ -24,6 +24,7 @@ function setup() {
   const onClear = vi.fn(async () => {})
   const onImport = vi.fn(async () => {})
   const onTheme = vi.fn()
+  const onSettings = vi.fn()
   render(
     <SettingsPage
       stored={{
@@ -34,6 +35,7 @@ function setup() {
       }}
       settings={DEFAULTS}
       theme={null}
+      onSettings={onSettings}
       onTheme={onTheme}
       onPractice={() => {}}
       onImport={onImport}
@@ -41,7 +43,7 @@ function setup() {
       onClear={onClear}
     />,
   )
-  return { onClear, onImport, onTheme }
+  return { onClear, onImport, onTheme, onSettings }
 }
 const button = (name: string) => screen.getByRole('button', { name })
 
@@ -80,11 +82,16 @@ test('匯入時先在面板列出變動，套用後才寫入', async () => {
   expect(onImport).toHaveBeenCalledTimes(1)
 })
 
-test('外觀可以選系統、淺色或深色', async () => {
+test('外觀和介面語言都可以選，或跟著系統', async () => {
   const user = userEvent.setup()
-  const { onTheme } = setup()
-  expect(button('系統').getAttribute('aria-pressed')).toBe('true')
-  await user.click(button('深色'))
-  await user.click(button('系統'))
-  expect(onTheme.mock.calls).toEqual([['dark'], [null]])
+  const { onTheme, onSettings } = setup()
+  const choose = async (label: string, option: string) => {
+    await user.click(screen.getByRole('combobox', { name: label }))
+    await user.click(screen.getByRole('option', { name: option }))
+  }
+  expect(screen.getByRole('combobox', { name: '外觀' }).textContent).toBe('系統')
+  await choose('外觀', '深色')
+  expect(onTheme.mock.calls).toEqual([['dark']])
+  await choose('介面語言', 'English')
+  expect(onSettings.mock.calls).toEqual([[{ uiLang: 'en' }]])
 })

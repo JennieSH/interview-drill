@@ -43,7 +43,7 @@ function setup(questions: Question[], rateWith = save, before = new Map<string, 
   const onUndo = vi.fn(async (_: Attempt) => true)
   function Host() {
     const [settings, setSettings] = useState<Settings>({
-      lang: 'en',
+      lang: 'en', uiLang: null,
       seconds: 60,
       size: 5,
       sound: false,

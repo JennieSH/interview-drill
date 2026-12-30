@@ -1,4 +1,4 @@
-import type { Bilingual, Block, Extra, Question } from '../src/types.ts'
+import type { Bilingual, Block, Extra, Lang, Question } from '../src/types.ts'
 
 export interface ParseError {
   line: number
@@ -13,10 +13,10 @@ export interface ParseResult {
 const CJK = /[\u3400-\u9fff]/
 const PENDING = /【確認】|\[Confirm\]|【做完再補】|【fill in/
 const LABEL = /^\*\*(中文|English)\*\*(【[^】]+】)?([：:])?\s*(.*)$/
-const FOLLOWUP = /^\*\*追問 \/ Follow-up(?:：(.+)\*\*|\*\*：(.+))$/
+const FOLLOWUP = /^\*\*(?:追問 \/ )?Follow-up(?:[：:]\s*(.+)\*\*|\*\*[：:]\s*(.+))$/
 const QUESTION = /^### ([A-Z]\d+(?:-\d+)?)\. (.+)$/
-const PRIORITY_SECTION = /^優先準備/
-const PRIORITY_ITEM = /^\d+\. ([A-Z]\d+(?:-\d+)?(?:、[A-Z]\d+(?:-\d+)?)*)/
+const PRIORITY_SECTION = /^(優先準備|Priority questions)/
+const PRIORITY_ITEM = /^\d+\. ([A-Z]\d+(?:-\d+)?(?:(?:、|, ?)[A-Z]\d+(?:-\d+)?)*)/
 
 /** 在 " / " 切開，左邊要有中文、右邊不能有中文。切不出來就回傳 null。 */
 function splitBilingual(text: string): Bilingual | null {
@@ -54,7 +54,7 @@ function parseBody(
   lines: string[],
   start: number,
   end: number,
-  zhOnly: boolean,
+  only: Lang | null,
   fail: (line: number, message: string) => void,
 ): Part[] {
   let part: Part = { kind: 'main', title, line: start, blocks: [] }
@@ -72,7 +72,7 @@ function parseBody(
   }
   const startPart = (kind: Extra['kind'], text: string, line: number) => {
     const split = splitBilingual(text)
-    if (!split && !zhOnly) fail(line, `標題要寫成「中文 / English」：${text}`)
+    if (!split && !only) fail(line, `標題要寫成「中文 / English」：${text}`)
     part = { kind, title: split ?? { zh: text, en: text }, line, blocks: [] }
     parts.push(part)
     cur = null
@@ -119,7 +119,7 @@ function parseBody(
       open(label[1] === '中文' ? 'zh' : 'en', inline ? 'inline' : 'quote', i, text)
       continue
     }
-    if (/^\*\*[^*]+\*\*$/.test(line) && CJK.test(line) && !line.includes('【')) {
+    if (/^\*\*[^*]+\*\*$/.test(line) && (CJK.test(line) || only === 'en') && !line.includes('【')) {
       startPart('variant', line.slice(2, -2), i)
       continue
     }
@@ -164,13 +164,13 @@ function parseBody(
   return parts
 }
 
-function checkPart(part: Part, id: string, zhOnly: boolean, fail: (line: number, message: string) => void) {
+function checkPart(part: Part, id: string, only: Lang | null, fail: (line: number, message: string) => void) {
   const count = (type: Block['type']) => part.blocks.filter((b) => b.type === type).length
   const name = part.kind === 'main' ? id : `${id} 的「${part.title.zh}」`
   for (const b of part.blocks) if (!b.md.trim()) fail(b.line, `${name} 有標籤但沒有內容`)
-  if (!zhOnly && count('zh') !== count('en')) {
+  if (!only && count('zh') !== count('en')) {
     fail(part.line, `${name} 的中文和英文答案數量不同（${count('zh')} / ${count('en')}）`)
-  } else if (count('zh') === 0 && count('both') === 0) {
+  } else if (count(only ?? 'zh') === 0 && count('both') === 0) {
     const waiting = part.kind === 'followup' && part.blocks.some((b) => PENDING.test(b.md))
     if (!waiting) fail(part.line, `${name} 找不到答案`)
   }
@@ -206,7 +206,7 @@ export function parseMarkdown(text: string, source: string): ParseResult {
           if (!/^\d+\. /.test(lines[i]!)) continue
           const m = PRIORITY_ITEM.exec(lines[i]!)
           if (!m) fail(i, '優先清單的每一行要以題號開頭')
-          else for (const q of m[1]!.split('、')) priority.push({ id: `${source}-${q}`, line: i })
+          else for (const q of m[1]!.split(/、|, ?/)) priority.push({ id: `${source}-${q}`, line: i })
         }
       }
       return
@@ -223,16 +223,19 @@ export function parseMarkdown(text: string, source: string): ParseResult {
     while (bodyStart < end && !lines[bodyStart]!.trim()) bodyStart++
     const en = /^\*\*(.+)\*\*$/.exec(lines[bodyStart] ?? '')
     const titled = en !== null && !LABEL.test(lines[bodyStart]!)
-    // 整題都沒有英文才算只有中文；只缺一部分通常是漏寫，要報錯
-    const zhOnly = !titled && !lines.slice(h.line + 1, end).some((line) => LABEL.exec(line)?.[1] === 'English')
-    if (!titled && !zhOnly) {
+    const zh = m[2]!.trim()
+    // 整題都沒有另一種語言才算只有一種；只缺一部分通常是漏寫，要報錯
+    const labels = new Set(lines.slice(h.line + 1, end).map((line) => LABEL.exec(line)?.[1]))
+    let only: Lang | null = null
+    if (!titled && !labels.has('English')) only = CJK.test(zh) || labels.has('中文') ? 'zh' : 'en'
+    else if (!titled && !labels.has('中文') && !CJK.test(zh)) only = 'en'
+    if (!titled && !only) {
       return fail(h.line, `${id} 的下一行要是粗體的英文題目`)
     }
 
-    const zh = m[2]!.trim()
     const title = { zh, en: titled ? en[1]! : zh }
-    const parts = parseBody(title, lines, titled ? bodyStart + 1 : bodyStart, end, zhOnly, fail)
-    for (const p of parts) checkPart(p, id, zhOnly, fail)
+    const parts = parseBody(title, lines, titled ? bodyStart + 1 : bodyStart, end, only, fail)
+    for (const p of parts) checkPart(p, id, only, fail)
     questions.push({
       id,
       source,

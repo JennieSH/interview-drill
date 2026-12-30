@@ -1,5 +1,5 @@
+import { useT } from '../lib/i18n.ts'
 import { LEVELS, type Level } from '../lib/select.ts'
-import { LEVEL_LABEL } from './ui.tsx'
 
 type Counts = Record<Level, number>
 
@@ -13,18 +13,21 @@ const LevelBar = ({ counts }: { counts: Counts }) => (
 )
 
 /** 色條加上文字說明。顏色對比不夠，不能只放色條。 */
-export const LevelOverview = ({ counts, levels = LEVELS }: { counts: Counts; levels?: Level[] }) => (
-  <>
-    <LevelBar counts={counts} />
-    <ul className="legend">
-      {levels.map((level) => (
-        <li key={level} data-level={level}>
-          {LEVEL_LABEL[level]} <b>{counts[level]}</b>
-        </li>
-      ))}
-    </ul>
-  </>
-)
+export function LevelOverview({ counts, levels = LEVELS }: { counts: Counts; levels?: Level[] }) {
+  const t = useT()
+  return (
+    <>
+      <LevelBar counts={counts} />
+      <ul className="legend">
+        {levels.map((level) => (
+          <li key={level} data-level={level}>
+            {t.levels[level]} <b>{counts[level]}</b>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
 
 /** 四種熟練度的題數，點選來篩選，再點一次取消。 */
 export function LevelStats(props: {
@@ -32,9 +35,10 @@ export function LevelStats(props: {
   selected: Level | null
   onSelect: (level: Level | null) => void
 }) {
+  const t = useT()
   const { counts, selected, onSelect } = props
   return (
-    <div className="stats" role="group" aria-label="熟練度">
+    <div className="stats" role="group" aria-label={t.level}>
       {LEVELS.map((level) => (
         <button
           key={level}
@@ -43,7 +47,7 @@ export function LevelStats(props: {
           onClick={() => onSelect(selected === level ? null : level)}
         >
           <b>{counts[level]}</b>
-          <span>{LEVEL_LABEL[level]}</span>
+          <span>{t.levels[level]}</span>
         </button>
       ))}
     </div>

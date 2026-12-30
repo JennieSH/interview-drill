@@ -69,6 +69,7 @@ function isAttempt(v: unknown): v is Attempt {
 
 const SETTING_CHECKS: Record<keyof Settings, (v: unknown) => boolean> = {
   lang: (v) => v === 'zh' || v === 'en',
+  uiLang: (v) => v === null || v === 'zh' || v === 'en',
   seconds: (v) => v === 0 || v === 60 || v === 120,
   size: (v) => v === 0 || v === 5 || v === 10,
   sound: (v) => typeof v === 'boolean',
@@ -97,20 +98,29 @@ function isBackup(v: unknown): v is Backup {
   )
 }
 
+/** 要顯示的文字在 i18n.ts 的 importErrors */
+export class ImportError extends Error {
+  reason: 'json' | 'newer' | 'unknown'
+  constructor(reason: ImportError['reason']) {
+    super(reason)
+    this.reason = reason
+  }
+}
+
 export function parseFile(text: string): Bank | Backup {
   let data: unknown
   try {
     data = JSON.parse(text)
   } catch {
-    throw new Error('這不是有效的 JSON 檔案，可能沒有傳完整。')
+    throw new ImportError('json')
   }
   if (isBank(data)) return data
   // 同一筆紀錄在檔案裡重複出現時只留一筆
   if (isBackup(data)) return { ...data, attempts: [...new Map(data.attempts.map((a) => [a.id, a])).values()] }
   if (isRecord(data) && data.format === 'interview-drill-backup' && Number(data.version) > 1) {
-    throw new Error('這份備份是新版網站產生的。請把網站全部關掉再開，更新後再試一次。')
+    throw new ImportError('newer')
   }
-  throw new Error('這不是 interview-drill 的題庫或備份檔，或檔案內容已損壞。')
+  throw new ImportError('unknown')
 }
 
 export function diffBanks(current: Bank | null, next: Bank): BankDiff {

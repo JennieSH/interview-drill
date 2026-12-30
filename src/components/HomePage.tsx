@@ -1,13 +1,14 @@
 import { useRef, useState } from 'react'
-import { daysSinceBackup } from '../lib/backup.ts'
+import { daysSinceBackup, SNOOZE_DAYS } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
 import { categoryKey, groupQuestions } from '../lib/group.ts'
-import { hasEnglish } from '../lib/language.ts'
+import { useT } from '../lib/i18n.ts'
+import { isBilingual } from '../lib/language.ts'
 import { countLevels, latestAttempts, LEVELS, pickRound } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
 import { LevelOverview } from './Levels.tsx'
-import { Choice, LEVEL_LABEL, Sheet } from './ui.tsx'
+import { Choice, Sheet } from './ui.tsx'
 
 /** 題庫超過這個數量時預設收合，一打開才不會太長 */
 const OPEN_BANKS = 2
@@ -20,6 +21,7 @@ export function HomePage(props: {
   onOpenSettings: () => void
   onDismissReminder: () => void
 }) {
+  const t = useT()
   const { stored, settings, onSettings } = props
   const { bank, attempts, lastBackup, reminderDismissedAt } = stored
   const [choosing, setChoosing] = useState(false)
@@ -28,12 +30,12 @@ export function HomePage(props: {
   if (!bank) {
     return (
       <>
-        <h1>練習</h1>
+        <h1>{t.practice}</h1>
         <section className="empty">
-          <h2>還沒有題庫</h2>
-          <p>題目只存在你的裝置上。先在 Mac 執行轉檔，再把產生的檔案匯入這裡。</p>
+          <h2>{t.noBank}</h2>
+          <p>{t.noBankHelp}</p>
           <button className="primary" onClick={props.onOpenSettings}>
-            匯入題庫
+            {t.importBank}
           </button>
         </section>
       </>
@@ -41,7 +43,7 @@ export function HomePage(props: {
   }
 
   const latest = latestAttempts(attempts)
-  const bilingual = bank.questions.some(hasEnglish)
+  const bilingual = bank.questions.some(isBilingual)
   const hasPriority = bank.questions.some((q) => q.priority)
   // 換成沒有優先題的題庫後，之前開著的「只練優先題」不能讓題目全部消失
   const priorityOnly = hasPriority && settings.priorityOnly
@@ -68,37 +70,39 @@ export function HomePage(props: {
 
   return (
     <div className="home">
-      <h1>練習</h1>
+      <h1>{t.practice}</h1>
 
       <section>
-        <h2 className="hint">下一輪</h2>
-        <p className="round-size">{count} 題</p>
+        <h2 className="hint">{t.nextRound}</h2>
+        <p className="round-size">{t.count(count)}</p>
         <p className="round-levels">
           {count
-            ? `這輪會練：${LEVELS.filter((l) => nextLevels[l] > 0)
-                .map((l) => `${LEVEL_LABEL[l]}\u00a0${nextLevels[l]}\u00a0題`)
-                .join('、')}`
-            : '這個範圍沒有題目'}
+            ? t.roundContains(
+                LEVELS.filter((l) => nextLevels[l] > 0)
+                  .map((l) => t.roundLevel(t.levels[l], nextLevels[l]))
+                  .join(t.list),
+              )
+            : t.emptyScope}
         </p>
         <button className="round-settings" aria-haspopup="dialog" onClick={() => setChoosing(true)}>
-          <span className="sr-only">練習設定：</span>
+          <span className="sr-only">{t.roundSettingsLabel}</span>
           {[
-            !settings.size && '不限題數',
-            settings.seconds ? `${settings.seconds} 秒` : '不計時',
-            bilingual && (settings.lang === 'en' ? 'English' : '中文'),
-            priorityOnly && '只練優先題',
+            !settings.size && t.noLimitLong,
+            settings.seconds ? t.seconds(settings.seconds) : t.noTimer,
+            bilingual && (settings.lang === 'en' ? 'English' : t.zhName),
+            priorityOnly && t.priorityOnly,
           ]
             .filter(Boolean)
-            .join('・')}
+            .join(t.dot)}
         </button>
       </section>
 
       {overdue !== null && (
-        <aside className="reminder" aria-label="備份提醒">
-          <p>已經 {overdue} 天沒有備份</p>
+        <aside className="reminder" aria-label={t.reminder}>
+          <p>{t.overdue(overdue)}</p>
           <button
             className="reminder-close"
-            aria-label="14 天內不再提醒"
+            aria-label={t.snooze(SNOOZE_DAYS)}
             onClick={() => {
               props.onDismissReminder()
               scope.current?.focus({ preventScroll: true })
@@ -109,25 +113,27 @@ export function HomePage(props: {
             </svg>
           </button>
           <button className="reminder-action" onClick={props.onOpenSettings}>
-            去備份
+            {t.goBackUp}
           </button>
         </aside>
       )}
 
-      <section aria-label="熟練度">
+      <section aria-label={t.level}>
         <LevelOverview counts={total} />
       </section>
 
       <section className="scopes">
         <div className="scope-title">
           <h2 ref={scope} tabIndex={-1}>
-            範圍
+            {t.scope}
           </h2>
           <p className="hint">
-            {selected.length ? `已選 ${selected.length} 類` : '全部分類'}・{pool.length} 題
+            {selected.length ? t.pickedCategories(selected.length) : t.allCategories}
+            {t.dot}
+            {t.count(pool.length)}
             {selected.length > 0 && (
               <button className="link" onClick={() => onSettings({ categories: [] })}>
-                清除
+                {t.clear}
               </button>
             )}
           </p>
@@ -150,12 +156,12 @@ export function HomePage(props: {
                     }
                   >
                     <span>{source.label}</span>
-                    {!isOpen && <small>{picked ? `已選 ${picked} / ${keys.length} 類` : `${keys.length} 類`}</small>}
+                    {!isOpen && <small>{picked ? t.pickedOf(picked, keys.length) : t.categories(keys.length)}</small>}
                   </button>
                 </h3>
                 {isOpen && (
                   <button className="link" onClick={() => toggle(keys)}>
-                    {picked === keys.length ? '取消全選' : '全選'}
+                    {picked === keys.length ? t.selectNone : t.selectAll}
                   </button>
                 )}
               </div>
@@ -170,12 +176,15 @@ export function HomePage(props: {
                         aria-pressed={selected.includes(category.key)}
                         onClick={() => toggle([category.key])}
                       >
-                        <span className="tile-name">{category.name}</span>
+                        <span className="tile-name">{category.name[t.lang]}</span>
                         <small>
-                          {category.questions.length} 題
+                          {t.count(category.questions.length)}
                           {again > 0 && (
                             <>
-                              ・<span data-level="again">{LEVEL_LABEL.again} {again}</span>
+                              {t.dot}
+                              <span data-level="again">
+                                {t.levels.again} {again}
+                              </span>
                             </>
                           )}
                         </small>
@@ -191,7 +200,7 @@ export function HomePage(props: {
 
       <div className="start-bar">
         <button className="primary" disabled={count === 0} onClick={() => props.onStart(pick())}>
-          {count ? `開始練習 ${count} 題` : '沒有題目'}
+          {count ? t.startRound(count) : t.noQuestions}
         </button>
       </div>
 
@@ -210,69 +219,70 @@ export function HomePage(props: {
 
 function RoundSettings(props: {
   settings: Settings
-  /** 題庫有沒有英文版，沒有就不用選語言 */
+  /** 題庫有沒有中英都有的題目，沒有就不用選語言 */
   bilingual: boolean
   /** 題庫有沒有標優先的題目，沒有就不用選 */
   hasPriority: boolean
   onSettings: (change: Partial<Settings>) => void
   onClose: () => void
 }) {
+  const t = useT()
   const { settings, onSettings } = props
   return (
     <Sheet
-      title="練習設定"
+      title={t.roundSettings}
       onClose={props.onClose}
       actions={
         <button className="primary" onClick={props.onClose}>
-          完成
+          {t.done}
         </button>
       }
     >
       <div className="settings-rows">
-        <span>題數</span>
+        <span>{t.size}</span>
         <Choice
-          label="題數"
+          label={t.size}
           options={[
             [5, '5'],
             [10, '10'],
-            [0, '不限'],
+            [0, t.noLimit],
           ]}
           value={settings.size}
           onChange={(size) => onSettings({ size })}
         />
         {props.hasPriority && (
           <>
-            <span>題目</span>
+            <span>{t.questions}</span>
             <Choice
-              label="題目"
+              label={t.questions}
               options={[
-                ['all', '全部'],
-                ['priority', '只練優先題'],
+                ['all', t.all],
+                ['priority', t.priorityOnly],
               ]}
               value={settings.priorityOnly ? 'priority' : 'all'}
               onChange={(value) => onSettings({ priorityOnly: value === 'priority' })}
             />
           </>
         )}
-        <span>倒數</span>
+        <span>{t.countdown}</span>
         <Choice
-          label="倒數"
+          label={t.countdown}
           options={[
-            [60, '60 秒'],
-            [120, '120 秒'],
-            [0, '不計時'],
+            [60, t.seconds(60)],
+            [120, t.seconds(120)],
+            [0, t.noTimer],
           ]}
           value={settings.seconds}
           onChange={(seconds) => onSettings({ seconds })}
         />
         {props.bilingual && (
           <>
-            <span>語言</span>
+            <span>{t.language}</span>
             <Choice
-              label="語言"
+              label={t.language}
               options={[
                 ['en', 'English'],
-                ['zh', '中文'],
+                ['zh', t.zhName],
               ]}
               value={settings.lang}
               onChange={(lang) => onSettings({ lang })}
@@ -281,12 +291,12 @@ function RoundSettings(props: {
         )}
         {settings.seconds > 0 && (
           <>
-            <span>提示音</span>
+            <span>{t.sound}</span>
             <Choice
-              label="時間到的提示音"
+              label={t.soundLabel}
               options={[
-                ['off', '關閉'],
-                ['on', '開啟'],
+                ['off', t.off],
+                ['on', t.on],
               ]}
               value={settings.sound ? 'on' : 'off'}
               onChange={(value) => onSettings({ sound: value === 'on' })}

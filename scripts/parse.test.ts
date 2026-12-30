@@ -1,4 +1,4 @@
-import { hasEnglish } from '../src/lib/language.ts'
+import { onlyLang } from '../src/lib/language.ts'
 import { expect, test } from 'vitest'
 import { parseMarkdown } from './parse.ts'
 
@@ -136,6 +136,32 @@ test('整題都沒有英文時，當作只有中文', () => {
     blocks: [{ type: 'zh', md: '答案' }],
     extras: [{ title: { zh: '為什麼？', en: '為什麼？' }, blocks: [{ type: 'zh', md: '因為' }] }],
   })
-  expect(hasEnglish(questions[0]!)).toBe(false)
-  expect(hasEnglish(parseOne(answer()))).toBe(true)
+  expect(onlyLang(questions[0]!)).toBe('zh')
+  expect(onlyLang(parseOne(answer()))).toBeNull()
+})
+
+test('整題都沒有中文時，當作只有英文', () => {
+  const { questions, errors } = parseMarkdown(
+    '## Priority questions\n\n1. Q1, Q2 first\n\n## Behavioral\n\n### Q1. Tell me about yourself\n\n**English**\n\n> Answer\n\n' +
+      '**Shorter version**\n\n**English**: Short\n\n**Follow-up: Why?**\n\n**English**: Because\n\n### Q2. What is `this`?\n\n**English**: It depends\n',
+    't',
+  )
+  expect(errors).toEqual([])
+  expect(questions[0]).toMatchObject({
+    category: { zh: 'Behavioral', en: 'Behavioral' },
+    title: { zh: 'Tell me about yourself', en: 'Tell me about yourself' },
+    priority: true,
+    blocks: [{ type: 'en', md: 'Answer' }],
+    extras: [
+      { kind: 'variant', title: { en: 'Shorter version' }, blocks: [{ type: 'en', md: 'Short' }] },
+      { kind: 'followup', title: { en: 'Why?' }, blocks: [{ type: 'en', md: 'Because' }] },
+    ],
+  })
+  expect(questions.map(onlyLang)).toEqual(['en', 'en'])
+  expect(questions[1]!.priority).toBe(true)
+})
+
+test('有英文答案、但中文題目缺英文標題時，仍然當作漏寫', () => {
+  const { errors } = parseMarkdown('## 一、分類\n\n### Q1. 題目\n\n**English**\n\n> A\n', 't')
+  expect(errors.map((e) => e.message).join()).toContain('粗體的英文題目')
 })

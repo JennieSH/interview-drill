@@ -38,6 +38,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.close = function () {
     this.open = false
   }
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('zh-TW')
   history.replaceState(null, '')
   scrolled = []
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
@@ -50,6 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  vi.restoreAllMocks()
 })
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
@@ -165,4 +167,49 @@ test('整份題庫都只有中文時，首頁和題目頁都不顯示語言', as
   await user.click(button('完成'))
   await user.click(button('題目'))
   expect(screen.queryByRole('group', { name: '題目語言' })).toBeNull()
+})
+
+test('整份題庫都只有英文時，也不顯示語言，題目用英文顯示', async () => {
+  const user = userEvent.setup()
+  loaded.bank = {
+    ...bank,
+    questions: bank.questions.map((q) => ({ ...q, title: { zh: q.title.en, en: q.title.en }, blocks: [{ type: 'en', md: 'Answer' }] })),
+  }
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '開始練習 2 題' }))
+  expect(screen.queryByRole('group', { name: '語言' })).toBeNull()
+  await user.keyboard(' ')
+  expect(screen.getByText('Answer').closest('[lang]')?.getAttribute('lang')).toBe('en')
+  await user.keyboard('c')
+  expect(screen.getByText('Answer')).toBeTruthy()
+})
+
+test('介面語言預設跟著系統，可以在設定裡改，和題目語言分開', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Practice 2 questions' })).toBeTruthy()
+  expect(document.documentElement.lang).toBe('en')
+  await user.click(button('Settings'))
+  await user.click(screen.getByRole('combobox', { name: 'Language' }))
+  await user.click(screen.getByRole('option', { name: '中文' }))
+  expect(screen.getByRole('heading', { name: '設定' })).toBeTruthy()
+  await user.click(screen.getByRole('combobox', { name: '介面語言' }))
+  await user.click(screen.getByRole('option', { name: '系統' }))
+  expect(document.documentElement.lang).toBe('en')
+  await user.click(screen.getByRole('combobox', { name: 'Language' }))
+  await user.click(screen.getByRole('option', { name: '中文' }))
+  expect(document.documentElement.lang).toBe('zh-Hant')
+  expect(JSON.parse(localStorage.getItem('interview-drill-settings-2')!)).toMatchObject({ uiLang: 'zh', lang: 'zh' })
+  await user.click(button('題目'))
+  await user.click(button('EN'))
+  expect(screen.getByText('Question a')).toBeTruthy()
+  expect(screen.getByRole('heading', { name: '題目' })).toBeTruthy()
+})
+
+test('加入介面語言之前存過設定的人，維持中文介面', async () => {
+  vi.spyOn(navigator, 'language', 'get').mockReturnValue('en-US')
+  localStorage.setItem('interview-drill-settings-2', JSON.stringify({ lang: 'en' }))
+  render(<App />)
+  expect(await screen.findByRole('button', { name: '開始練習 2 題' })).toBeTruthy()
 })

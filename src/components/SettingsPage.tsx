@@ -1,13 +1,12 @@
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { backupFileName, createBackup, saveFile, type BackupState } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
-import { parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
+import { useT } from '../lib/i18n.ts'
+import { ImportError, parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
 import { usePersisted } from '../lib/persistence.ts'
 import type { Question, Settings, Theme } from '../types.ts'
-import { Choice, Inline, Sheet } from './ui.tsx'
-
-const formatDate = (value: string | number) =>
-  new Date(value).toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short', hour12: false })
+import { Select } from './Select.tsx'
+import { Inline, Sheet } from './ui.tsx'
 
 const isIphoneSafari = () =>
   /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
@@ -16,12 +15,16 @@ export function SettingsPage(props: {
   stored: Stored
   settings: Settings
   theme: Theme | null
+  onSettings: (change: Partial<Settings>) => void
   onTheme: (theme: Theme | null) => void
   onPractice: () => void
   onImport: (plan: ImportPlan) => Promise<void>
   onBackedUp: (state: BackupState) => Promise<void>
   onClear: () => Promise<void>
 }) {
+  const t = useT()
+  const formatDate = (value: string | number) =>
+    new Date(value).toLocaleString(t.locale, { dateStyle: t.lang === 'zh' ? 'short' : 'medium', timeStyle: 'short', hour12: false })
   const { bank, attempts, lastBackup } = props.stored
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [clearing, setClearing] = useState(false)
@@ -35,7 +38,8 @@ export function SettingsPage(props: {
       if (!text) return
       setMessage({ error: false, text })
     } catch (e) {
-      setMessage({ error: true, text: `沒有成功：${(e as Error).message}` })
+      const reason = e instanceof ImportError ? t.importErrors[e.reason] : (e as Error).message
+      setMessage({ error: true, text: t.failed(reason) })
     }
     // 訊息在最上面，按下方的按鈕時要捲上去才看得到
     window.scrollTo(0, 0)
@@ -63,7 +67,7 @@ export function SettingsPage(props: {
     attemptTo(async () => {
       await props.onImport(ready)
       setPlan(null)
-      setMessage({ error: false, text: '匯入完成。', imported: true })
+      setMessage({ error: false, text: t.imported, imported: true })
       window.scrollTo(0, 0)
       return null
     })
@@ -74,17 +78,17 @@ export function SettingsPage(props: {
       const saved = await saveFile(backupFileName(now), JSON.stringify(createBackup({ bank, attempts, settings: props.settings, theme: props.theme }, now)))
       if (!saved) return null
       await props.onBackedUp({ at: now.getTime(), count: attempts.length })
-      return saved === 'shared' ? '請到「檔案」確認有存到。' : '備份檔已下載，請確認檔案已經存好。'
+      return saved === 'shared' ? t.shared : t.downloaded
     })
 
   const clear = () =>
     attemptTo(async () => {
       await props.onClear()
       closeAll()
-      return '已清空全部資料。'
+      return t.cleared
     })
 
-  const lastBackupText = lastBackup ? formatDate(lastBackup.at) : '從來沒有'
+  const lastBackupText = lastBackup ? formatDate(lastBackup.at) : t.never
   const empty = !bank && !attempts.length
 
   const status = message && (
@@ -92,7 +96,7 @@ export function SettingsPage(props: {
       {message.text}
       {message.imported && bank && (
         <button className="link" onClick={props.onPractice}>
-          開始練習
+          {t.startPractice}
         </button>
       )}
     </p>
@@ -100,84 +104,101 @@ export function SettingsPage(props: {
 
   return (
     <>
-      <h1>設定</h1>
+      <h1>{t.settings}</h1>
       {isIphoneSafari() && (
         <p className="alert">
-          請先用 Safari 的「分享 → 加入主畫面」，再從主畫面開啟並匯入。Safari 和主畫面的資料可能不互通。
+          {t.iphoneSafari}
         </p>
       )}
       {/* 面板打開時會蓋住頁面，訊息改顯示在面板裡 */}
       {!plan && !clearing && status}
 
       <section className="group">
-        <h2>題庫</h2>
+        <h2>{t.bank}</h2>
         <div className="rows">
           <div className="row">
             <div>
-              <h3>{bank ? `${bank.questions.length} 題` : '還沒匯入'}</h3>
-              <p>{bank ? `${formatDate(bank.generatedAt)} 轉檔` : '選擇題庫檔或備份檔'}</p>
+              <h3>{bank ? t.count(bank.questions.length) : t.notImported}</h3>
+              <p>{bank ? t.converted(formatDate(bank.generatedAt)) : t.chooseFile}</p>
             </div>
             <label className="file">
-              <input type="file" aria-label="匯入檔案" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
-              <span className="secondary">匯入</span>
+              <input type="file" aria-label={t.importFile} accept=".json,.txt,application/json,text/plain" onChange={readFile} />
+              <span className="secondary">{t.import}</span>
             </label>
           </div>
           <div className="row">
-            <h3>練習紀錄</h3>
-            <p>{attempts.length} 筆</p>
+            <h3>{t.history}</h3>
+            <p>{t.records(attempts.length)}</p>
           </div>
         </div>
-        <p className="hint">可以選題庫檔或備份檔，套用前會先列出變動。已經有的練習紀錄會略過，只加入沒有的。</p>
+        <p className="hint">{t.importHint}</p>
         {plan && <Preview plan={plan} onApply={() => void apply(plan)} status={status} onCancel={closeAll} />}
       </section>
 
       <section className="group">
         <div className="rows">
           <div className="row">
-            <h3>外觀</h3>
-            <Choice
-              label="外觀"
+            <h3>{t.appearance}</h3>
+            <Select
+              label={t.appearance}
               options={[
-                ['system', '系統'],
-                ['light', '淺色'],
-                ['dark', '深色'],
+                ['system', t.system],
+                ['light', t.light],
+                ['dark', t.dark],
               ]}
               value={props.theme ?? 'system'}
               onChange={(value) => props.onTheme(value === 'system' ? null : value)}
+            />
+          </div>
+          <div className="row">
+            <h3>{t.appLanguage}</h3>
+            <Select
+              label={t.appLanguage}
+              options={[
+                ['system', t.system],
+                ['zh', '中文'],
+                ['en', 'English'],
+              ]}
+              value={props.settings.uiLang ?? 'system'}
+              onChange={(value) => {
+                // 訊息是用原本的語言寫的
+                setMessage(null)
+                props.onSettings({ uiLang: value === 'system' ? null : value })
+              }}
             />
           </div>
         </div>
       </section>
 
       <section className="group">
-        <h2>備份與匯出</h2>
+        <h2>{t.backupAndExport}</h2>
         <p className="group-lead">
-          資料只存在這個裝置，<strong>從主畫面移除 APP 或換裝置就會消失</strong>。
+          {t.deviceOnly}
+          <strong>{t.deviceOnlyStrong}</strong>
+          {t.stop}
         </p>
         <div className="rows">
           <div className="row">
             <div>
-              <h3>備份</h3>
-              <p>上次備份：{lastBackupText}</p>
+              <h3>{t.backup}</h3>
+              <p>{t.lastBackup(lastBackupText)}</p>
             </div>
             <button className="primary" disabled={empty} onClick={() => void backUp()}>
-              立即備份
+              {t.backUpNow}
             </button>
           </div>
           {persisted !== undefined && (
             <div className="row">
               <div>
-                <h3>持久儲存</h3>
+                <h3>{t.persistence}</h3>
                 <p>
-                  {persisted
-                    ? '已允許，系統不會自動清掉資料。'
-                    : '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。'}
+                  {persisted ? t.persisted : t.notPersisted}
                 </p>
               </div>
             </div>
           )}
         </div>
-        <p className="hint">備份檔包含題庫、練習紀錄和設定。含個人資訊，不要放到公開或共用的地方。要還原時，用上面的「匯入」。</p>
+        <p className="hint">{t.backupHint}</p>
       </section>
 
       <section className="group">
@@ -189,43 +210,45 @@ export function SettingsPage(props: {
               setClearing(true)
             }}
           >
-            清空全部資料
+            {t.clearAll}
           </button>
         </div>
-        <p className="hint">刪除題庫、練習紀錄和設定，無法復原。</p>
+        <p className="hint">{t.clearHint}</p>
         {clearing && (
           <Sheet
-            title="清空全部資料？"
+            title={t.clearTitle}
             onClose={closeAll}
             actions={
               <>
                 {!empty && (
                   <button className="primary" onClick={() => void backUp()}>
-                    先備份
+                    {t.backUpFirst}
                   </button>
                 )}
                 <button className="secondary" onClick={closeAll}>
-                  取消
+                  {t.cancel}
                 </button>
                 <button className="secondary danger" onClick={() => void clear()}>
-                  確定清空
+                  {t.confirmClear}
                 </button>
               </>
             }
           >
             {status}
             <p>
-              會刪掉這個瀏覽器裡的資料，<strong>無法復原</strong>：
+              {t.willDelete}
+              <strong>{t.willDeleteStrong}</strong>
+              {t.colon}
             </p>
             <ul className="plain">
-              <li>題庫：{bank?.questions.length ?? 0} 題</li>
-              <li>練習紀錄：{attempts.length} 筆</li>
-              <li>練習設定和外觀</li>
+              <li>{t.clearBank(bank?.questions.length ?? 0)}</li>
+              <li>{t.clearHistory(attempts.length)}</li>
+              <li>{t.clearSettings}</li>
             </ul>
             <p className="hint">
-              電腦上的筆記和備份檔不受影響。
+              {t.notAffected}
               <br />
-              上次備份：{lastBackupText}
+              {t.lastBackup(lastBackupText)}
             </p>
           </Sheet>
         )}
@@ -235,22 +258,23 @@ export function SettingsPage(props: {
 }
 
 function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => void; onCancel: () => void }) {
+  const t = useT()
   const { bank, diff, olderBank, newAttempts, knownAttempts, restoreSettings } = props.plan
   const changes = diff.added.length + diff.changed.length + diff.removed.length
   const nothing = changes === 0 && newAttempts.length === 0
   return (
     <Sheet
-      title="匯入內容"
+      title={t.previewTitle}
       onClose={props.onCancel}
       actions={
         <>
           {!nothing && (
             <button className="primary" onClick={props.onApply}>
-              套用
+              {t.apply}
             </button>
           )}
           <button className="secondary" onClick={props.onCancel}>
-            {nothing ? '關閉' : '取消'}
+            {nothing ? t.close : t.cancel}
           </button>
         </>
       }
@@ -258,37 +282,38 @@ function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => vo
       {props.status}
       {olderBank && (
         <p className="alert">
-          {bank ? '這份題庫比現在的舊，套用後會換回舊內容。' : '備份裡的題庫比現在的舊，所以只合併練習紀錄。'}
+          {bank ? t.olderBank : t.olderBackup}
         </p>
       )}
       {nothing ? (
-        <p>內容和現在一樣，不需要匯入。</p>
+        <p>{t.nothingNew}</p>
       ) : (
         <>
-          <Changes label="新增" questions={diff.added} />
-          <Changes label="修改" questions={diff.changed} />
-          <Changes label="移除" questions={diff.removed} hint="不會再抽到，但會保留練習紀錄。" />
-          {newAttempts.length > 0 && <p>新增 {newAttempts.length} 筆練習紀錄</p>}
+          <Changes label={t.added} questions={diff.added} />
+          <Changes label={t.changed} questions={diff.changed} />
+          <Changes label={t.removed} questions={diff.removed} hint={t.removedHint} />
+          {newAttempts.length > 0 && <p>{t.newRecords(newAttempts.length)}</p>}
         </>
       )}
-      {knownAttempts > 0 && <p className="hint">{knownAttempts} 筆練習紀錄已經有了，會略過。</p>}
-      {restoreSettings?.settings && <p>練習設定和深淺色也會一起還原。</p>}
+      {knownAttempts > 0 && <p className="hint">{t.knownRecords(knownAttempts)}</p>}
+      {restoreSettings?.settings && <p>{t.restoresSettings}</p>}
     </Sheet>
   )
 }
 
-function Changes(props: { label: string; questions: Question[]; hint?: string }) {
+function Changes(props: { label: (n: number) => string; questions: Question[]; hint?: string }) {
+  const { lang } = useT()
   if (!props.questions.length) return null
   return (
     <details>
       <summary>
-        {props.label} {props.questions.length} 題
+        {props.label(props.questions.length)}
       </summary>
       {props.hint && <p className="hint">{props.hint}</p>}
       <ul className="plain">
         {props.questions.map((q) => (
           <li key={q.id}>
-            <Inline text={q.title.zh} /> <small>{q.id}</small>
+            <Inline text={q.title[lang]} /> <small>{q.id}</small>
           </li>
         ))}
       </ul>

@@ -92,7 +92,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 }
 .sheet .alert { background: var(--bg); }
 .error { color: var(--again); font-weight: 600; }
-.success::before { content: '✓ '; font-weight: 600; }
+/* 圖示和文字之間，實際看到的距離至少 8px */
+.success::before { content: '✓'; margin-right: 0.5rem; font-weight: 600; }
 .error, .success { margin-bottom: 1rem; }
 .hint, .meta { color: var(--muted); font-size: 0.875rem; }
 .empty { padding: 0.5rem 0; }
@@ -110,7 +111,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
   border-top: 1px solid var(--line);
   padding-bottom: env(safe-area-inset-bottom);
 }
-.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 3.5rem; font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
+.tabs button { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.125rem; min-height: 3.5rem; font-size: 0.75rem; line-height: 1.4; color: var(--muted); }
 .tabs .theme { display: none; }
 .tabs svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .tabs [aria-current] { color: var(--accent); font-weight: 600; }
@@ -195,7 +196,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .bar i { flex-basis: 0; background: var(--level-fill); }
 .legend { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.25rem 0.5rem; margin-top: 0.75rem; padding: 0; list-style: none; color: var(--muted); font-size: 0.875rem; }
 .legend li { white-space: nowrap; }
-.legend li::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.35rem; border-radius: 50%; background: var(--level-fill); }
+.legend li::before { content: ''; display: inline-block; width: 0.5rem; height: 0.5rem; margin-right: 0.5rem; border-radius: 50%; background: var(--level-fill); }
 .legend [data-level='new'] { --level-fill: var(--line); }
 .legend b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -233,7 +234,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .select { position: relative; flex: 1; min-width: 0; }
 .select > button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 2.75rem; padding: 0 1rem 0 0.9rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); text-align: left; }
 .select > button > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.select > button::after { content: ''; flex: none; width: 0.45rem; height: 0.45rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.select > button::after { content: ''; flex: none; width: 0.45rem; height: 0.45rem; margin-inline: 1.5px; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
 .select > button[aria-expanded='true']::after { transform: translateY(2px) rotate(225deg); }
 .select ul {
   position: absolute;
@@ -325,6 +326,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .results { margin-top: 0.75rem; padding: 0 1rem; list-style: none; border-radius: 1rem; background: var(--surface); }
 .results li { display: flex; align-items: center; gap: 1rem; min-height: 3.5rem; padding: 0.75rem 0; line-height: 1.45; }
 .results li + li { border-top: 1px solid var(--line); }
+.change [aria-hidden] { margin-inline: 0.3rem; }
 .change { flex: none; color: var(--muted); font-size: 0.875rem; white-space: nowrap; }
 .answer h2, .followup h2 { margin-bottom: 0.75rem; }
 .followup { padding-top: 1.25rem; border-top: 1px solid var(--line); }
@@ -400,7 +402,11 @@ dialog.sheet {
 .row p { color: var(--muted); font-size: 0.875rem; }
 .row .primary, .row .secondary { flex: none; min-height: 2.75rem; padding: 0.55rem 1rem; }
 .row .secondary { background: var(--bg); }
-.row .choice { flex: none; margin-right: -0.5rem; background: var(--bg); }
+/* 平常只顯示目前的選擇，按下才展開；展開的選單會超出色塊，不能被裁掉 */
+.rows:has(.select) { overflow: visible; }
+.row .select { flex: none; }
+.row .select > button { gap: 0.625rem; padding: 0; border: 0; background: none; color: var(--muted); }
+.row .select ul { left: auto; min-width: 11rem; }
 button.row:focus-visible { outline-offset: -3px; }
 
 /* 動畫只負責銜接，不會延後可以操作的時間 */

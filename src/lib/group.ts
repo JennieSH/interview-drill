@@ -1,8 +1,8 @@
-import type { Bank, Question, Source } from '../types.ts'
+import type { Bank, Bilingual, Question, Source } from '../types.ts'
 
 export interface CategoryGroup {
   key: string
-  name: string
+  name: Bilingual
   questions: Question[]
 }
 
@@ -18,7 +18,7 @@ export function groupQuestions(
       const own = questions.filter((q) => q.source === source.code)
       const categories = [...Map.groupBy(own, categoryKey)].map(([key, items]) => ({
         key,
-        name: items[0]!.category.zh,
+        name: items[0]!.category,
         questions: items,
       }))
       return { source, categories }
