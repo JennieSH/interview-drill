@@ -3,7 +3,7 @@ import { basename, dirname, join, relative, resolve, isAbsolute } from 'node:pat
 import { parseArgs } from 'node:util'
 import { onlyLang } from '../src/lib/language.ts'
 import type { Bank } from '../src/types.ts'
-import { parseMarkdown } from './parse.ts'
+import { parseMarkdown } from '../src/lib/parse.ts'
 import { readSources, type SourcesConfig } from './sources.ts'
 
 const repo = realpathSync(join(import.meta.dirname, '..'))
@@ -62,7 +62,7 @@ for (const { code, label, file } of sources) {
   const path = join(from, file)
   if (!existsSync(path)) stop(`找不到檔案：${path}`)
   const result = parseMarkdown(readFileSync(path, 'utf8'), code)
-  for (const e of result.errors) console.error(`${file}:${e.line}  ${e.message}`)
+  for (const e of result.errors) console.error(`${file}:${e.line}  ${e.message.zh}`)
   failed += result.errors.length
   questions.push(...result.questions)
   const count = (key: 'pending' | 'priority') => result.questions.filter((q) => q[key]).length

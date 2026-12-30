@@ -8,6 +8,7 @@ import { countLevels, latestAttempts, LEVELS, pickRound } from '../lib/select.ts
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
 import { LevelOverview } from './Levels.tsx'
+import { StarterRows } from './Starter.tsx'
 import { Choice, Sheet } from './ui.tsx'
 
 /** 題庫超過這個數量時預設收合，一打開才不會太長 */
@@ -19,12 +20,14 @@ export function HomePage(props: {
   onSettings: (change: Partial<Settings>) => void
   onStart: (questions: Question[]) => void
   onOpenSettings: () => void
+  onTryExample: () => Promise<void>
   onDismissReminder: () => void
 }) {
   const t = useT()
   const { stored, settings, onSettings } = props
   const { bank, attempts, lastBackup, reminderDismissedAt } = stored
   const [choosing, setChoosing] = useState(false)
+  const [error, setError] = useState('')
   const scope = useRef<HTMLHeadingElement>(null)
 
   if (!bank) {
@@ -37,6 +40,26 @@ export function HomePage(props: {
           <button className="primary" onClick={props.onOpenSettings}>
             {t.importBank}
           </button>
+        </section>
+        <section className="group">
+          <h2>{t.starter}</h2>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+          <div className="rows">
+            <div className="row">
+              <div>
+                <h3>{t.tryExample}</h3>
+                <p>{t.tryExampleHelp}</p>
+              </div>
+              <button className="secondary" onClick={() => props.onTryExample().catch((e: Error) => setError(t.failed(e.message)))}>
+                {t.load}
+              </button>
+            </div>
+            <StarterRows />
+          </div>
         </section>
       </>
     )

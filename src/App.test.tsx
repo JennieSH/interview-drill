@@ -21,10 +21,16 @@ const bank: Bank = {
     extras: [],
   })),
 }
-const loaded: { bank: Bank; attempts: Attempt[] } = { bank, attempts: [] }
+const loaded: { bank: Bank | null; attempts: Attempt[] } = { bank, attempts: [] }
 vi.mock('./lib/db.ts', () => ({
   loadAll: async () => ({ bank: loaded.bank, attempts: loaded.attempts, lastBackup: null, reminderDismissedAt: null }),
   saveReminderDismissed: async () => {},
+  saveBank: async (bank: Bank | null) => {
+    loaded.bank = bank
+  },
+  saveImport: async (bank: Bank) => {
+    loaded.bank = bank
+  },
 }))
 
 let scrolled: number[]
@@ -212,4 +218,37 @@ test('加入介面語言之前存過設定的人，維持中文介面', async ()
   localStorage.setItem('interview-drill-settings-2', JSON.stringify({ lang: 'en' }))
   render(<App />)
   expect(await screen.findByRole('button', { name: '開始練習 2 題' })).toBeTruthy()
+})
+
+test('還沒有題庫時，可以一鍵載入範例開始練習', async () => {
+  loaded.bank = null
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '載入' }))
+  expect(await screen.findByRole('button', { name: '開始練習 4 題' })).toBeTruthy()
+})
+
+test('可以移除單一題庫，練習紀錄會保留；全部移除後回到還沒有題庫', async () => {
+  const other = { ...bank.questions[0]!, id: 'c', source: 'other' }
+  loaded.bank = { ...bank, sources: [...bank.sources, { code: 'other', label: '題庫二' }], questions: [...bank.questions, other] }
+  loaded.attempts = [{ id: '1', questionId: 'a', rating: 'ok', at: 1 }]
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '設定' }))
+
+  await user.click(button('移除「題庫一」'))
+  expect(screen.getByRole('dialog', { name: '移除「題庫一」？' }).textContent).toContain('2 題')
+  await user.click(button('取消'))
+  expect(loaded.bank?.questions).toHaveLength(3)
+
+  await user.click(button('移除「題庫一」'))
+  await user.click(button('移除'))
+  expect((await screen.findByRole('status')).textContent).toBe('已移除「題庫一」。')
+  expect(loaded.bank?.questions.map((q) => q.id)).toEqual(['c'])
+  expect(loaded.attempts).toHaveLength(1)
+
+  await user.click(button('移除「題庫二」'))
+  await user.click(button('移除'))
+  await user.click(button('練習'))
+  expect(await screen.findByRole('heading', { name: '還沒有題庫' })).toBeTruthy()
 })

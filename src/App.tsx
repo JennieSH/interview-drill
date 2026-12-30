@@ -8,16 +8,19 @@ import {
   deleteAttempt,
   loadAll,
   saveAttempt,
+  saveBank,
   saveImport,
   saveLastBackup,
   saveReminderDismissed,
   type Stored,
 } from './lib/db.ts'
+import { removeSource } from './lib/importing.ts'
 import { I18n, MESSAGES, systemLang } from './lib/i18n.ts'
 import { htmlLang } from './lib/language.ts'
 import { useAutoPersistence } from './lib/persistence.ts'
 import { latestAttempts } from './lib/select.ts'
 import { DEFAULTS, useSettings } from './lib/settings.ts'
+import { exampleBank } from './lib/starter.ts'
 import { useTheme } from './lib/theme.ts'
 import type { Attempt, Question, Rating } from './types.ts'
 
@@ -180,6 +183,11 @@ export function App() {
             onSettings={setSettings}
             onStart={start}
             onOpenSettings={() => openAtTop('settings')}
+            onTryExample={async () => {
+              await saveImport(exampleBank(new Date()), [], null)
+              setStored(await loadAll())
+              window.scrollTo(0, 0)
+            }}
             onDismissReminder={() => {
               const at = Date.now()
               setStored((s) => s && { ...s, reminderDismissedAt: at })
@@ -215,6 +223,12 @@ export function App() {
                 setSettings({ ...DEFAULTS, ...from.settings })
                 chooseTheme(from.theme ?? null)
               }
+              setStored(await loadAll())
+            }}
+            onRemoveBank={async (code) => {
+              await saveBank(removeSource(stored.bank!, code, new Date()))
+              // 題目列表可能正在篩選這個題庫
+              setFilter(NO_FILTER)
               setStored(await loadAll())
             }}
             onBackedUp={async (state) => {

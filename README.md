@@ -29,17 +29,23 @@ The screenshots show the Chinese interface with the fictional questions in [`exa
 
 ## Getting started
 
-1. **Prepare a question bank file.** This step needs a computer and a few terminal commands. Follow [Question banks](docs/DEVELOPMENT.md#question-banks) to build one from the examples or from your own notes.
-2. **Open the app** and go to **Settings**.
-3. Press **Import** and pick the question bank file.
-4. Look over the changes, then press **Apply**.
+**Just looking?** Open the app and press **Load** next to **Try an example** to get 4 made-up questions.
+
+To use your own questions:
+
+1. **Prepare a Markdown file.** The home page has two ways to start:
+   - **Markdown template:** download it and fill it in.
+   - **AI prompt:** if your questions are in Word, Notion or another format, copy the prompt and give it to an AI tool with your notes. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
+2. Go to **Settings**, press **Import** and pick your file. You can pick several at once.
+3. The app checks the format. If something is wrong, it lists the line numbers and imports nothing. Fix the file, or press **Copy fix prompt** to have an AI tool do it, then import again.
+4. Look over the changes, then press **Apply**. The example questions are removed.
 5. Go to **Practice** and press the button at the bottom, such as **Practice 5 questions**.
 
 ### On iPhone
 
 Open the app in Safari, choose **Share → Add to Home Screen**, and always open it from the Home Screen after that. Import your questions there, because Safari and the Home Screen app may not share data.
 
-To move a question bank file from a Mac, send it with AirDrop, save it to Files, then import it.
+To move a file from a Mac, send it with AirDrop, save it to Files, then import it.
 
 ## Using the app
 
@@ -77,7 +83,9 @@ The app follows your system setting. To change it, choose **System**, **Light** 
 
 ### Update your questions
 
-Edit your notes, build the question bank file again, and import it the same way. The app shows what was added, changed or removed before you apply it. Your practice history is kept.
+Edit your Markdown file and import it again. The app finds the matching question bank by file name or by its questions, and leaves your other question banks alone. It shows what was added, changed or removed before you apply it. Your practice history is kept.
+
+To take out a whole question bank, press **Remove** next to its name in **Settings**. Its practice history is kept.
 
 ## Your data
 
@@ -93,7 +101,7 @@ Edit your notes, build the question bank file again, and import it the same way.
 
 1. **Why is the app empty when I open it?**
 
-   The site contains no questions. Import a question bank file first.
+   The site contains no questions. Load the example or import your own questions first.
 
 2. **I imported my questions, but they are gone on another browser or device. Why?**
 
@@ -109,7 +117,7 @@ Edit your notes, build the question bank file again, and import it the same way.
 
 5. **Can I use AI to turn my notes into questions?**
 
-   Yes. [AGENTS.md](AGENTS.md) has the rules for AI tools. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
+   Yes. Copy the **AI prompt** from the home page or **Settings**. The app doesn't send anything to AI tools itself. Notes may contain personal information, so first make sure you are comfortable sharing them with the tool.
 
 ## How it's built
 

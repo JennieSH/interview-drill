@@ -1,11 +1,14 @@
-import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { backupFileName, createBackup, saveFile, type BackupState } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
 import { useT } from '../lib/i18n.ts'
 import { ImportError, parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
+import { checkMarkdown, isJson, mergeMarkdown, type CheckedFile } from '../lib/markdown.ts'
 import { usePersisted } from '../lib/persistence.ts'
-import type { Question, Settings, Theme } from '../types.ts'
+import { fixPrompt } from '../lib/starter.ts'
+import type { Attempt, Bank, Question, Settings, Source, Theme } from '../types.ts'
 import { Select } from './Select.tsx'
+import { CopyButton, StarterRows } from './Starter.tsx'
 import { Inline, Sheet } from './ui.tsx'
 
 const isIphoneSafari = () =>
@@ -19,6 +22,7 @@ export function SettingsPage(props: {
   onTheme: (theme: Theme | null) => void
   onPractice: () => void
   onImport: (plan: ImportPlan) => Promise<void>
+  onRemoveBank: (code: string) => Promise<void>
   onBackedUp: (state: BackupState) => Promise<void>
   onClear: () => Promise<void>
 }) {
@@ -27,6 +31,8 @@ export function SettingsPage(props: {
     new Date(value).toLocaleString(t.locale, { dateStyle: t.lang === 'zh' ? 'short' : 'medium', timeStyle: 'short', hour12: false })
   const { bank, attempts, lastBackup } = props.stored
   const [plan, setPlan] = useState<ImportPlan | null>(null)
+  const [checked, setChecked] = useState<CheckedFile[] | null>(null)
+  const [removing, setRemoving] = useState<Source | null>(null)
   const [clearing, setClearing] = useState(false)
   const persisted = usePersisted()
   const [message, setMessage] = useState<{ error: boolean; text: string; imported?: boolean } | null>(null)
@@ -47,18 +53,27 @@ export function SettingsPage(props: {
 
   const closeAll = () => {
     setPlan(null)
+    setChecked(null)
+    setRemoving(null)
     setClearing(false)
   }
 
   const readFile = (e: ChangeEvent<HTMLInputElement>) => {
     const input = e.target
-    const file = input.files?.[0]
-    if (!file) return
+    const chosen = [...(input.files ?? [])]
+    if (!chosen.length) return
     closeAll()
     void attemptTo(async () => {
-      const text = await file.text()
+      const files = await Promise.all(chosen.map(async (file) => ({ name: file.name, text: await file.text() })))
       input.value = '' // 讓同一個檔案可以再選一次
-      setPlan(planImport({ bank, attempts }, parseFile(text)))
+      if (files.some((f) => isJson(f.name, f.text))) {
+        if (files.length > 1) throw new ImportError('mixed')
+        setPlan(planImport({ bank, attempts }, parseFile(files[0]!.text)))
+        return null
+      }
+      // Word、PDF 或不是 UTF-8 的檔案
+      if (files.some((f) => /[\0\uFFFD]/.test(f.text))) throw new ImportError('text')
+      setChecked(files.map((f) => checkMarkdown(f.name, f.text)))
       return null
     })
   }
@@ -66,7 +81,7 @@ export function SettingsPage(props: {
   const apply = (ready: ImportPlan) =>
     attemptTo(async () => {
       await props.onImport(ready)
-      setPlan(null)
+      closeAll()
       setMessage({ error: false, text: t.imported, imported: true })
       window.scrollTo(0, 0)
       return null
@@ -79,6 +94,15 @@ export function SettingsPage(props: {
       if (!saved) return null
       await props.onBackedUp({ at: now.getTime(), count: attempts.length })
       return saved === 'shared' ? t.shared : t.downloaded
+    })
+
+  const countOf = (source: Source) => bank?.questions.filter((q) => q.source === source.code).length ?? 0
+
+  const remove = (source: Source) =>
+    attemptTo(async () => {
+      await props.onRemoveBank(source.code)
+      closeAll()
+      return t.bankRemoved(source.label)
     })
 
   const clear = () =>
@@ -117,7 +141,7 @@ export function SettingsPage(props: {
         </div>
       )}
       {/* 面板打開時會蓋住頁面，訊息改顯示在面板裡 */}
-      {!plan && !clearing && status}
+      {!plan && !checked && !removing && !clearing && status}
 
       <section className="group">
         <h2>{t.bank}</h2>
@@ -128,17 +152,74 @@ export function SettingsPage(props: {
               <p>{bank ? t.converted(formatDate(bank.generatedAt)) : t.chooseFile}</p>
             </div>
             <label className="file">
-              <input type="file" aria-label={t.importFile} accept=".json,.txt,application/json,text/plain" onChange={readFile} />
+              <input
+                type="file"
+                multiple
+                aria-label={t.importFile}
+                accept=".md,.markdown,.txt,.json,text/markdown,text/plain,application/json"
+                onChange={readFile}
+              />
               <span className="secondary">{t.import}</span>
             </label>
           </div>
+          {bank?.sources.map((source) => (
+            <div className="row" key={source.code}>
+              <div>
+                <h3>{source.label}</h3>
+                <p>{t.count(countOf(source))}</p>
+              </div>
+              <button
+                className="secondary"
+                aria-label={t.removeBank(source.label)}
+                onClick={() => {
+                  setMessage(null)
+                  setRemoving(source)
+                }}
+              >
+                {t.remove}
+              </button>
+            </div>
+          ))}
           <div className="row">
             <h3>{t.history}</h3>
             <p>{t.records(attempts.length)}</p>
           </div>
         </div>
         <p className="hint">{t.importHint}</p>
-        {plan && <Preview plan={plan} onApply={() => void apply(plan)} status={status} onCancel={closeAll} />}
+        {plan && <Preview plan={plan} onApply={apply} status={status} onCancel={closeAll} />}
+        {removing && (
+          <Sheet
+            title={t.removeTitle(removing.label)}
+            onClose={closeAll}
+            actions={
+              <>
+                <button className="secondary" onClick={closeAll}>
+                  {t.cancel}
+                </button>
+                <button className="primary danger" onClick={() => void remove(removing)}>
+                  {t.remove}
+                </button>
+              </>
+            }
+          >
+            {status}
+            <p>{t.removeLead(countOf(removing))}</p>
+            <p className="hint">{t.removeKeeps}</p>
+          </Sheet>
+        )}
+        {checked &&
+          (checked.some((f) => f.errors.length) ? (
+            <Problems files={checked} onClose={closeAll} />
+          ) : (
+            <MarkdownPreview files={checked} current={{ bank, attempts }} onApply={apply} status={status} onCancel={closeAll} />
+          ))}
+      </section>
+
+      <section className="group">
+        <h2>{t.prepare}</h2>
+        <div className="rows">
+          <StarterRows />
+        </div>
       </section>
 
       <section className="group">
@@ -268,7 +349,91 @@ export function SettingsPage(props: {
   )
 }
 
-function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => void; onCancel: () => void }) {
+function Problems({ files, onClose }: { files: CheckedFile[]; onClose: () => void }) {
+  const t = useT()
+  const errors = files.flatMap((f) => f.errors.map((e) => `${f.name} ${t.line(e.line)}${t.colon} ${e.message[t.lang]}`))
+  return (
+    <Sheet
+      title={t.checkTitle}
+      onClose={onClose}
+      actions={
+        <>
+          <button className="secondary" onClick={onClose}>
+            {t.close}
+          </button>
+          <CopyButton className="primary" label={t.copyFix} text={fixPrompt(t.lang, errors.join('\n'))} />
+        </>
+      }
+    >
+      <p>{t.checkLead}</p>
+      {files.map((file, i) => (
+        <section key={i} className="checked">
+          <h2>{file.name}</h2>
+          <p className="hint">{file.errors.length ? t.fileProblems(file.errors.length) : t.fileOk(file.questions.length)}</p>
+          {file.errors.length > 0 && (
+            <ul>
+              {file.errors.map((e, n) => (
+                <li key={n}>
+                  <b>{t.line(e.line)}</b>
+                  <span>{e.message[t.lang]}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </Sheet>
+  )
+}
+
+function MarkdownPreview(props: {
+  files: CheckedFile[]
+  current: { bank: Bank | null; attempts: Attempt[] }
+  status: ReactNode
+  onApply: (plan: ImportPlan) => void
+  onCancel: () => void
+}) {
+  const t = useT()
+  const { files, current } = props
+  const [asNew, setAsNew] = useState<ReadonlySet<string>>(new Set())
+  const { plan, merged } = useMemo(() => {
+    const result = mergeMarkdown(current.bank, files, asNew, new Date())
+    return { plan: planImport(current, result.bank), merged: result.files }
+  }, [current.bank, current.attempts, files, asNew])
+  const toggle = (name: string) => {
+    const next = new Set(asNew)
+    if (!next.delete(name)) next.add(name)
+    setAsNew(next)
+  }
+  return (
+    <Preview plan={plan} onApply={props.onApply} status={props.status} onCancel={props.onCancel}>
+      <div className="rows">
+        {merged.map((file, i) => (
+          <div className="row" key={i}>
+            <div>
+              <h3>{file.name}</h3>
+              <p>{[t.count(file.count), file.updates ? t.updatesBank(file.updates.label) : t.newBank].join(t.dot)}</p>
+              {file.oneLanguage > 0 && <p>{t.oneLanguage(file.oneLanguage)}</p>}
+            </div>
+            {file.canUpdate && (
+              <button className="secondary" onClick={() => toggle(file.name)}>
+                {file.updates ? t.makeNew : t.makeUpdate}
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </Preview>
+  )
+}
+
+function Preview(props: {
+  plan: ImportPlan
+  status: ReactNode
+  onApply: (plan: ImportPlan) => void
+  onCancel: () => void
+  children?: ReactNode
+}) {
   const t = useT()
   const { bank, diff, olderBank, newAttempts, knownAttempts, restoreSettings } = props.plan
   const changes = diff.added.length + diff.changed.length + diff.removed.length
@@ -283,7 +448,7 @@ function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => vo
             {nothing ? t.close : t.cancel}
           </button>
           {!nothing && (
-            <button className="primary" onClick={props.onApply}>
+            <button className="primary" onClick={() => props.onApply(props.plan)}>
               {t.apply}
             </button>
           )}
@@ -291,6 +456,7 @@ function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => vo
       }
     >
       {props.status}
+      {props.children}
       {olderBank && (
         <p className="alert">
           {bank ? t.olderBank : t.olderBackup}

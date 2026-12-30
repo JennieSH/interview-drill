@@ -1,4 +1,4 @@
-import { onlyLang } from '../src/lib/language.ts'
+import { onlyLang } from './language.ts'
 import { expect, test } from 'vitest'
 import { parseMarkdown } from './parse.ts'
 
@@ -103,22 +103,22 @@ test('優先清單，一行可以有兩題；沒有題目的段落會略過', ()
 })
 
 test.each([
-  ['缺英文答案', '**中文**\n\n> 甲\n', 5, '數量不同'],
+  ['缺英文答案', '**中文**\n\n> 甲\n', 5, '缺英文答案'],
   ['沒有答案', '只有提醒\n', 5, '找不到答案'],
-  ['標籤後面不是引用', '**中文**\n\n甲\n\n**English**\n\n> A\n', 10, '引用區塊'],
+  ['標籤後面不是引用', '**中文**\n\n甲\n\n**English**\n\n> A\n', 10, '以 > 開頭'],
   ['追問缺英文', `${answer()}\n**追問 / Follow-up：為什麼？**\n\n${answer()}`, 17, '中文 / English'],
   ['追問格式錯誤', `${answer()}\n**追問：為什麼？**\n`, 17, '追問的格式'],
   ['空的答案', '**中文**\n\n**English**\n\n> A\n', 8, '沒有內容'],
 ])('錯誤會附上行號：%s', (_, body, line, message) => {
   const { errors } = parseMarkdown(doc(body), 't')
-  expect(errors.some((e) => e.message.includes(message))).toBe(true)
+  expect(errors.some((e) => e.message.zh.includes(message))).toBe(true)
   expect(errors.map((e) => e.line)).toSatisfy((lines: number[]) =>
     lines.some((l) => Math.abs(l - line) <= 2),
   )
 })
 
 test('標題格式錯誤、題號重複、缺英文題目、優先清單對不到', () => {
-  const messages = (text: string) => parseMarkdown(text, 't').errors.map((e) => e.message).join()
+  const messages = (text: string) => parseMarkdown(text, 't').errors.map((e) => e.message.zh).join()
   expect(messages(doc(answer(), '### 沒有題號'))).toContain('看不懂的題目標題')
   expect(messages(`${doc(answer())}\n### Q1. 又一題\n**T**\n\n${answer()}`)).toContain('重複')
   expect(messages(`## 一、分類\n\n### Q1. 題目\n\n${answer()}`)).toContain('粗體的英文題目')
@@ -163,5 +163,5 @@ test('整題都沒有中文時，當作只有英文', () => {
 
 test('有英文答案、但中文題目缺英文標題時，仍然當作漏寫', () => {
   const { errors } = parseMarkdown('## 一、分類\n\n### Q1. 題目\n\n**English**\n\n> A\n', 't')
-  expect(errors.map((e) => e.message).join()).toContain('粗體的英文題目')
+  expect(errors.map((e) => e.message.zh).join()).toContain('粗體的英文題目')
 })

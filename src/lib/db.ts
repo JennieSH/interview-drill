@@ -84,6 +84,13 @@ export const saveImport = (bank: Bank | null, newAttempts: Attempt[], lastBackup
     if (lastBackup) kv.put(lastBackup, 'lastBackup')
   })
 
+/** 移除題庫後的結果；null 代表一個都不剩。練習紀錄不變。 */
+export const saveBank = (bank: Bank | null) =>
+  write((_, kv) => {
+    if (bank) kv.put(bank, 'bank')
+    else kv.delete('bank')
+  })
+
 /** 只清這個專案的資料庫。同網域的其他專案共用儲存空間，不能一起刪。 */
 export const clearAll = () =>
   write((attempts, kv) => {

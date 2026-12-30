@@ -6,21 +6,25 @@ You need Node.js 26 (see [`.nvmrc`](../.nvmrc)).
 
 ```bash
 npm ci
-npm run convert:example
 npm run dev
 ```
 
-Open http://localhost:5173, go to **Settings**, and import `data/example-bank.json` to try the app with the example questions.
+Open http://localhost:5173 and press **Load** (載入) to try the app with the example questions.
 
 The dev server always uses port 5173 and stops with an error if the port is taken. Browser data belongs to one address, so a different port would not show your existing questions and history. The local and deployed sites don't share data either. Use a backup file to move it.
 
 ## Question banks
 
-Your Markdown files are the source. The converter only reads them and writes a JSON file that you import into the app.
+Your Markdown files are the source. There are two ways to get them into the app, and both use the same parser and [format](#question-format):
 
-To try the examples, run the commands in [Setup](#setup) through `npm run convert:example`, then import `data/example-bank.json`.
+- **Import the Markdown files on the Settings page.** Nothing to install. Each file becomes one question bank, and importing a file only affects its own bank.
+- **Use the converter** to build one JSON file from many Markdown files. Importing it replaces every question bank in the app.
 
-### Use your own questions
+When a Markdown file is imported, the app looks for the bank to update by file name (`code` or `label`), then by questions with the same number and title. An updated bank keeps its `code`, so practice history still matches. Otherwise the `code` of the new bank comes from the file name.
+
+### Use the converter
+
+To try it with the examples, run `npm run convert:example`, then import `data/example-bank.json`. For your own questions:
 
 1. Create a config file:
 
@@ -56,6 +60,8 @@ Inside the repo, output is only allowed in `data/`. It is never allowed in the f
 If conversion fails, it lists the file names and line numbers to fix, and leaves the existing output file unchanged.
 
 ### Question format
+
+The app offers [`example/template.zh.md`](../example/template.zh.md) and [`example/template.en.md`](../example/template.en.md) as downloads, and the AI prompt in `src/lib/starter.ts` includes them. When you change the format, update all three.
 
 ```markdown
 ## 一、分類 / Category
@@ -146,17 +152,19 @@ git ls-files
 
 | Path | Purpose |
 |---|---|
-| `scripts/parse.ts` | Parses Markdown into questions |
 | `scripts/convert.ts` | The convert command; decides where output goes |
 | `scripts/sources.ts` | Reads and checks the question bank config |
 | `scripts/offline.ts` | Generates the service worker for offline use at build time |
-| `example/` | Example questions and config |
+| `example/` | Example questions, config and downloadable templates |
+| `src/lib/parse.ts` | Parses Markdown into questions, for both the app and the converter |
+| `src/lib/markdown.ts` | Checks imported Markdown files and merges them into the question bank |
+| `src/lib/starter.ts` | Built-in example, templates and AI prompts |
 | `src/lib/select.ts` | Question order and levels |
 | `src/lib/importing.ts` | Checks imported files, lists changes, merges history |
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
 | `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
-| `src/lib/i18n.ts` | All interface text, in Chinese and English |
+| `src/lib/i18n.ts` | All interface text, in Chinese and English (format errors are in `parse.ts`) |
 | `src/lib/language.ts` | Which languages a question has |
 | `src/lib/wakeLock.ts` | Keeps the screen on while answering, for up to 5 minutes |
 | `src/lib/theme.ts` | Dark mode |

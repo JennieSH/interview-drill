@@ -2,7 +2,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, expect, test } from 'vitest'
-import { parseMarkdown } from './parse.ts'
+import { parseMarkdown } from '../src/lib/parse.ts'
 import { readSources } from './sources.ts'
 
 const dir = mkdtempSync(join(tmpdir(), 'drill-'))

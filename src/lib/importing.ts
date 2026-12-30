@@ -100,7 +100,7 @@ function isBackup(v: unknown): v is Backup {
 
 /** 要顯示的文字在 i18n.ts 的 importErrors */
 export class ImportError extends Error {
-  reason: 'json' | 'newer' | 'unknown'
+  reason: 'json' | 'newer' | 'unknown' | 'text' | 'mixed'
   constructor(reason: ImportError['reason']) {
     super(reason)
     this.reason = reason
@@ -161,4 +161,11 @@ export function planImport(
     knownAttempts: fileAttempts.length - newAttempts.length,
     restoreSettings: !isBankFile && !current.bank && !current.attempts.length ? file : null,
   }
+}
+
+/** 移除一個題庫，全部移除時回傳 null。更新時間要改成現在，合併舊備份時才不會把它加回來。 */
+export function removeSource(bank: Bank, code: string, now: Date): Bank | null {
+  const sources = bank.sources.filter((s) => s.code !== code)
+  const questions = bank.questions.filter((q) => q.source !== code)
+  return questions.length ? { ...bank, generatedAt: now.toISOString(), sources, questions } : null
 }

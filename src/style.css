@@ -392,6 +392,11 @@ dialog.sheet {
 .sheet h1 { font-size: 1.25rem; line-height: 1.4; }
 .sheet-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 0.75rem; padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
 :root:has(.sheet[open]) { overflow: hidden; }
+.checked h2 { overflow-wrap: anywhere; }
+.checked ul { margin: 0.5rem 0 0; padding: 0; list-style: none; }
+.checked li { padding: 0.6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.checked li b { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.sheet .row h3 { overflow-wrap: anywhere; }
 .sheet summary { cursor: pointer; min-height: 2rem; }
 
 /* 設定：分組清單，一組一個色塊 */

@@ -18,6 +18,7 @@
 - 使用者的原稿預設只能讀。要修改或新增檔案，先問過使用者。
 - 照 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#question-format) 的題目格式，並參考 `example/`。每題都要有中文和英文答案。
 - 不要編造經歷、數字或成果。不確定的地方寫【確認】，網站會標示「待補」。
+- 改題目格式時，`example/` 的範本和 `src/lib/starter.ts` 的提示詞要一起改。
 - 用 `npm run convert` 檢查格式，照錯誤訊息的行號修正。
 
 ## 改程式
