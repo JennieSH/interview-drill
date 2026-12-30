@@ -71,7 +71,7 @@ test('匯入時先在面板列出變動，套用後才寫入', async () => {
     bank: null,
     attempts: [1, 2].map((n) => ({ id: String(n), questionId: 'a', rating: 'ok', at: n })),
   }
-  await user.upload(screen.getByLabelText('選擇檔案'), new File([JSON.stringify(backup)], 'b.txt', { type: 'text/plain' }))
+  await user.upload(screen.getByLabelText('匯入檔案'), new File([JSON.stringify(backup)], 'b.txt', { type: 'text/plain' }))
   const sheet = await screen.findByRole('dialog', { name: '匯入內容' })
   expect(sheet.textContent).toContain('新增 1 筆練習紀錄')
   expect(sheet.textContent).toContain('1 筆練習紀錄已經有了，會略過。')

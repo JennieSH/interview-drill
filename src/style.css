@@ -357,7 +357,6 @@ a { color: var(--accent); }
 .file { display: inline-block; position: relative; cursor: pointer; }
 .file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
-.page > section > * + h3 { margin-top: 1.5rem; }
 dialog.sheet {
   width: 100%;
   max-width: 100%;
@@ -380,8 +379,21 @@ dialog.sheet {
 .sheet-actions { display: grid; gap: 0.75rem; padding: 0.75rem 1.25rem calc(1rem + env(safe-area-inset-bottom)); }
 :root:has(.sheet[open]) { overflow: hidden; }
 .sheet summary { cursor: pointer; min-height: 2rem; }
-.facts { display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.5rem; }
-.facts dt { color: var(--muted); }
+
+/* 設定：分組清單，一組一個色塊 */
+.group h2 { font-size: 0.875rem; color: var(--muted); }
+.group > h2, .group > p { padding-inline: 1rem; }
+.page > .group > * + * { margin-top: 0.5rem; }
+.rows { border-radius: 1rem; overflow: hidden; background: var(--surface); }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.5rem 1rem; text-align: left; }
+.row + .row { border-top: 1px solid var(--line); }
+.row > div:first-child { min-width: 0; padding: 0.25rem 0; }
+.row h3 { font-weight: 400; }
+.row p { color: var(--muted); font-size: 0.875rem; }
+.row .primary, .row .secondary { flex: none; min-height: 2.75rem; padding: 0.55rem 1rem; }
+.row .secondary { background: var(--bg); }
+.row .choice { flex: none; margin-right: -0.5rem; background: var(--bg); }
+button.row:focus-visible { outline-offset: -3px; }
 
 /* 動畫只負責銜接，不會延後可以操作的時間 */
 @media (prefers-reduced-motion: no-preference) {

@@ -7,7 +7,7 @@ import type { Question, Settings, Theme } from '../types.ts'
 import { Choice, Inline, Sheet } from './ui.tsx'
 
 const formatDate = (value: string | number) =>
-  new Date(value).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })
+  new Date(value).toLocaleString('zh-TW', { dateStyle: 'short', timeStyle: 'short', hour12: false })
 
 const isIphoneSafari = () =>
   /iPhone|iPad/.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches
@@ -109,75 +109,90 @@ export function SettingsPage(props: {
       {/* 面板打開時會蓋住頁面，訊息改顯示在面板裡 */}
       {!plan && !clearing && status}
 
-      <section>
-        <h2>匯入</h2>
-        <p>
-          選擇題庫檔或備份檔，套用前會先列出變動。備份檔裡已經有的練習紀錄會略過，只加入沒有的。
-        </p>
-        <label className="file">
-          <input type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
-          <span className="secondary">選擇檔案</span>
-        </label>
+      <section className="group">
+        <h2>題庫</h2>
+        <div className="rows">
+          <div className="row">
+            <div>
+              <h3>{bank ? `${bank.questions.length} 題` : '還沒匯入'}</h3>
+              <p>{bank ? `${formatDate(bank.generatedAt)} 轉檔` : '選擇題庫檔或備份檔'}</p>
+            </div>
+            <label className="file">
+              <input type="file" aria-label="匯入檔案" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
+              <span className="secondary">匯入</span>
+            </label>
+          </div>
+          <div className="row">
+            <h3>練習紀錄</h3>
+            <p>{attempts.length} 筆</p>
+          </div>
+        </div>
+        <p className="hint">可以選題庫檔或備份檔，套用前會先列出變動。已經有的練習紀錄會略過，只加入沒有的。</p>
         {plan && <Preview plan={plan} onApply={() => void apply(plan)} status={status} onCancel={closeAll} />}
       </section>
 
-      <section>
+      <section className="group">
+        <div className="rows">
+          <div className="row">
+            <h3>外觀</h3>
+            <Choice
+              label="外觀"
+              options={[
+                ['system', '系統'],
+                ['light', '淺色'],
+                ['dark', '深色'],
+              ]}
+              value={props.theme ?? 'system'}
+              onChange={(value) => props.onTheme(value === 'system' ? null : value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="group">
         <h2>備份與匯出</h2>
-        <p className="alert">
+        <p className="group-lead">
           資料只存在這個裝置，<strong>從主畫面移除 APP 或換裝置就會消失</strong>。
         </p>
-
-        <h3>備份</h3>
-        <p>上次備份：{lastBackupText}</p>
-        <p className="hint">備份檔包含題庫、練習紀錄和設定。含個人資訊，不要放到公開或共用的地方。</p>
-        <button className="primary" disabled={empty} onClick={() => void backUp()}>
-          立即備份
-        </button>
-        <h3>持久儲存</h3>
-        {persisted !== undefined && (
-          <p>
-            {persisted
-              ? '已允許，系統不會自動清掉資料。'
-              : '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。'}
-          </p>
-        )}
+        <div className="rows">
+          <div className="row">
+            <div>
+              <h3>備份</h3>
+              <p>上次備份：{lastBackupText}</p>
+            </div>
+            <button className="primary" disabled={empty} onClick={() => void backUp()}>
+              立即備份
+            </button>
+          </div>
+          {persisted !== undefined && (
+            <div className="row">
+              <div>
+                <h3>持久儲存</h3>
+                <p>
+                  {persisted
+                    ? '已允許，系統不會自動清掉資料。'
+                    : '未允許，空間不足或太久沒開時可能清掉資料，請記得備份。'}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+        <p className="hint">備份檔包含題庫、練習紀錄和設定。含個人資訊，不要放到公開或共用的地方。要還原時，用上面的「匯入」。</p>
       </section>
 
-      <section>
-        <h2>外觀</h2>
-        <Choice
-          label="外觀"
-          options={[
-            ['system', '系統'],
-            ['light', '淺色'],
-            ['dark', '深色'],
-          ]}
-          value={props.theme ?? 'system'}
-          onChange={(value) => props.onTheme(value === 'system' ? null : value)}
-        />
-      </section>
-
-      <section>
-        <h2>這台裝置</h2>
-        <dl className="facts">
-          <dt>題庫</dt>
-          <dd>{bank ? `${bank.questions.length} 題，${formatDate(bank.generatedAt)} 轉檔` : '還沒匯入'}</dd>
-          <dt>練習紀錄</dt>
-          <dd>{attempts.length} 筆</dd>
-        </dl>
-      </section>
-
-      <section>
-        <h2>清空全部資料</h2>
-        <button
-          className="secondary danger"
-          onClick={() => {
-            setMessage(null)
-            setClearing(true)
-          }}
-        >
-          清空全部資料
-        </button>
+      <section className="group">
+        <div className="rows">
+          <button
+            className="row danger"
+            onClick={() => {
+              setMessage(null)
+              setClearing(true)
+            }}
+          >
+            清空全部資料
+          </button>
+        </div>
+        <p className="hint">刪除題庫、練習紀錄和設定，無法復原。</p>
         {clearing && (
           <Sheet
             title="清空全部資料？"
