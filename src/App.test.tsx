@@ -140,3 +140,16 @@ test('備份提醒可以關掉，焦點移到範圍', async () => {
   expect(screen.queryByText('已經 40 天沒有備份')).toBeNull()
   expect(document.activeElement?.textContent).toBe('範圍')
 })
+
+test('整份題庫都只有中文時，首頁和題目頁都不顯示語言', async () => {
+  const user = userEvent.setup()
+  loaded.bank = { ...bank, questions: bank.questions.map((q) => ({ ...q, title: { zh: q.title.zh, en: q.title.zh } })) }
+  render(<App />)
+  const settings = await screen.findByRole('button', { name: /練習設定/ })
+  expect(settings.textContent).not.toContain('中文')
+  await user.click(settings)
+  expect(screen.queryByRole('group', { name: '語言' })).toBeNull()
+  await user.click(button('完成'))
+  await user.click(button('題目'))
+  expect(screen.queryByRole('group', { name: '題目語言' })).toBeNull()
+})

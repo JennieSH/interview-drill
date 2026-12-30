@@ -11,7 +11,7 @@ It is for people who keep interview answers in Markdown and prepare in both Chin
 ## Features
 
 - **Spend more time on weak spots.** Questions you rated **不會** (Don't know) come back sooner, mixed in with other questions.
-- **Prepare in two languages.** Switch any question and answer between Chinese and English while you practice.
+- **Prepare in two languages.** Switch any question and answer between Chinese and English while you practice. English is optional: the language switch is hidden for questions that only have Chinese.
 - **Rehearse follow-ups too.** Follow-up questions appear one at a time, with their answers hidden until you ask.
 - **Keep your answers private.** Questions and practice history stay on your device, and the app opens without a network connection after the first visit.
 

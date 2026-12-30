@@ -197,3 +197,12 @@ test('連點自評不會直接翻開下一題的答案', async () => {
   await user.click(button('看答案'))
   expect(screen.getByText('English answer')).toBeTruthy()
 })
+
+test('只有中文的題目不顯示語言按鈕，選了英文也顯示中文答案', async () => {
+  const user = userEvent.setup()
+  const zhOnly: Question = { ...question('a'), title: { zh: '中文題目', en: '中文題目' }, blocks: [{ type: 'zh', md: '中文答案' }], extras: [] }
+  setup([zhOnly])
+  expect(screen.queryByRole('group', { name: '語言' })).toBeNull()
+  await user.click(button('看答案'))
+  expect(screen.getByText('中文答案')).toBeTruthy()
+})

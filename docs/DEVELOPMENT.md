@@ -77,6 +77,7 @@ If conversion fails, it lists the file names and line numbers to fix, and leaves
 ```
 
 - A short answer can go on one line: `**中文**：答案`, `**English**: Answer`.
+- English is optional for a whole question: leave out the English title and every `**English**` answer. The language switch is then hidden for it. If only part of the English is missing, conversion fails, because that is usually a mistake.
 - Other paragraphs become notes to yourself, shown apart from the answer.
 - Under a `## 優先準備…` heading, lines such as `1. Q4、Q4-1 reason` mark those questions as **優先** (Priority).
 - Questions containing `【確認】` or `[Confirm]` are tagged **待補** (Incomplete). The tag goes away once you replace them all and convert again.
@@ -152,6 +153,7 @@ git ls-files
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
 | `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
+| `src/lib/language.ts` | Whether a question has an English version |
 | `src/lib/wakeLock.ts` | Keeps the screen on while answering, for up to 5 minutes |
 | `src/lib/theme.ts` | Dark mode |
 | `src/components/` | Pages and UI |

@@ -1,5 +1,6 @@
 import type { Stored } from '../lib/db.ts'
 import { groupQuestions } from '../lib/group.ts'
+import { hasEnglish, shownLang } from '../lib/language.ts'
 import { countLevels, latestAttempts, pickRound, type Level } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
@@ -66,15 +67,17 @@ export function ListPage(props: {
           value={filter.query}
           onChange={(e) => set({ query: e.target.value })}
         />
-        <Choice
-          label="題目語言"
-          options={[
-            ['en', 'EN'],
-            ['zh', '中'],
-          ]}
-          value={settings.lang}
-          onChange={(lang) => props.onSettings({ lang })}
-        />
+        {bank.questions.some(hasEnglish) && (
+          <Choice
+            label="題目語言"
+            options={[
+              ['en', 'EN'],
+              ['zh', '中'],
+            ]}
+            value={settings.lang}
+            onChange={(lang) => props.onSettings({ lang })}
+          />
+        )}
       </div>
       <div className="filters">
         <select
@@ -118,7 +121,7 @@ export function ListPage(props: {
                   return (
                     <li key={q.id}>
                       <button data-level={level} onClick={() => props.onStart([q])}>
-                        <span className="question-text" lang={settings.lang === 'zh' ? 'zh-Hant' : 'en'}>
+                        <span className="question-text" lang={shownLang(q, settings.lang) === 'zh' ? 'zh-Hant' : 'en'}>
                           <Inline text={q.title[settings.lang]} /> <Tags question={q} />
                         </span>
                         <span className={level === 'new' ? 'sr-only' : 'level'}>{LEVEL_LABEL[level]}</span>

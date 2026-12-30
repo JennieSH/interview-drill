@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve, isAbsolute } from 'node:path'
 import { parseArgs } from 'node:util'
+import { hasEnglish } from '../src/lib/language.ts'
 import type { Bank } from '../src/types.ts'
 import { parseMarkdown } from './parse.ts'
 import { readSources, type SourcesConfig } from './sources.ts'
@@ -66,6 +67,8 @@ for (const { code, label, file } of sources) {
   questions.push(...result.questions)
   const count = (key: 'pending' | 'priority') => result.questions.filter((q) => q[key]).length
   console.log(`${label}：${result.questions.length} 題，待補 ${count('pending')}，優先 ${count('priority')}`)
+  const zhOnly = result.questions.filter((q) => !hasEnglish(q))
+  if (zhOnly.length) console.log(`  只有中文：${zhOnly.map((q) => q.id).join('、')}`)
 }
 if (failed) stop(`有 ${failed} 個地方看不懂，請照上面的檔名和行號修正。`)
 

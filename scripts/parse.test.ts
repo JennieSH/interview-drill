@@ -1,3 +1,4 @@
+import { hasEnglish } from '../src/lib/language.ts'
 import { expect, test } from 'vitest'
 import { parseMarkdown } from './parse.ts'
 
@@ -122,4 +123,19 @@ test('標題格式錯誤、題號重複、缺英文題目、優先清單對不�
   expect(messages(`${doc(answer())}\n### Q1. 又一題\n**T**\n\n${answer()}`)).toContain('重複')
   expect(messages(`## 一、分類\n\n### Q1. 題目\n\n${answer()}`)).toContain('粗體的英文題目')
   expect(messages(`## 優先準備\n\n1. Q9 沒有\n\n${doc(answer())}`)).toContain('找不到對應')
+})
+
+test('整題都沒有英文時，當作只有中文', () => {
+  const { questions, errors } = parseMarkdown(
+    '## 一、分類\n\n### Q1. 題目\n\n**中文**\n\n> 答案\n\n**追問 / Follow-up：為什麼？**\n\n**中文**：因為\n',
+    't',
+  )
+  expect(errors).toEqual([])
+  expect(questions[0]).toMatchObject({
+    title: { zh: '題目', en: '題目' },
+    blocks: [{ type: 'zh', md: '答案' }],
+    extras: [{ title: { zh: '為什麼？', en: '為什麼？' }, blocks: [{ type: 'zh', md: '因為' }] }],
+  })
+  expect(hasEnglish(questions[0]!)).toBe(false)
+  expect(hasEnglish(parseOne(answer()))).toBe(true)
 })

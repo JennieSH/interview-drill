@@ -54,6 +54,7 @@ function parseBody(
   lines: string[],
   start: number,
   end: number,
+  zhOnly: boolean,
   fail: (line: number, message: string) => void,
 ): Part[] {
   let part: Part = { kind: 'main', title, line: start, blocks: [] }
@@ -71,7 +72,7 @@ function parseBody(
   }
   const startPart = (kind: Extra['kind'], text: string, line: number) => {
     const split = splitBilingual(text)
-    if (!split) fail(line, `標題要寫成「中文 / English」：${text}`)
+    if (!split && !zhOnly) fail(line, `標題要寫成「中文 / English」：${text}`)
     part = { kind, title: split ?? { zh: text, en: text }, line, blocks: [] }
     parts.push(part)
     cur = null
@@ -163,11 +164,11 @@ function parseBody(
   return parts
 }
 
-function checkPart(part: Part, id: string, fail: (line: number, message: string) => void) {
+function checkPart(part: Part, id: string, zhOnly: boolean, fail: (line: number, message: string) => void) {
   const count = (type: Block['type']) => part.blocks.filter((b) => b.type === type).length
   const name = part.kind === 'main' ? id : `${id} 的「${part.title.zh}」`
   for (const b of part.blocks) if (!b.md.trim()) fail(b.line, `${name} 有標籤但沒有內容`)
-  if (count('zh') !== count('en')) {
+  if (!zhOnly && count('zh') !== count('en')) {
     fail(part.line, `${name} 的中文和英文答案數量不同（${count('zh')} / ${count('en')}）`)
   } else if (count('zh') === 0 && count('both') === 0) {
     const waiting = part.kind === 'followup' && part.blocks.some((b) => PENDING.test(b.md))
@@ -221,13 +222,17 @@ export function parseMarkdown(text: string, source: string): ParseResult {
     let bodyStart = h.line + 1
     while (bodyStart < end && !lines[bodyStart]!.trim()) bodyStart++
     const en = /^\*\*(.+)\*\*$/.exec(lines[bodyStart] ?? '')
-    if (!en || LABEL.test(lines[bodyStart]!)) {
+    const titled = en !== null && !LABEL.test(lines[bodyStart]!)
+    // 整題都沒有英文才算只有中文；只缺一部分通常是漏寫，要報錯
+    const zhOnly = !titled && !lines.slice(h.line + 1, end).some((line) => LABEL.exec(line)?.[1] === 'English')
+    if (!titled && !zhOnly) {
       return fail(h.line, `${id} 的下一行要是粗體的英文題目`)
     }
 
-    const title = { zh: m[2]!.trim(), en: en[1]! }
-    const parts = parseBody(title, lines, bodyStart + 1, end, fail)
-    for (const p of parts) checkPart(p, id, fail)
+    const zh = m[2]!.trim()
+    const title = { zh, en: titled ? en[1]! : zh }
+    const parts = parseBody(title, lines, titled ? bodyStart + 1 : bodyStart, end, zhOnly, fail)
+    for (const p of parts) checkPart(p, id, zhOnly, fail)
     questions.push({
       id,
       source,

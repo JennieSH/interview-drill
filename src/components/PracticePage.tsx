@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { hasEnglish, shownLang } from '../lib/language.ts'
 import type { Settings } from '../lib/settings.ts'
 import { playBeep, prepareSound } from '../lib/sound.ts'
 import { useWakeLock } from '../lib/wakeLock.ts'
@@ -75,7 +76,8 @@ interface CardProps extends Props {
 
 function Card(props: CardProps) {
   const { question, settings, onSettings } = props
-  const { lang } = settings
+  const bilingual = hasEnglish(question)
+  const lang = shownLang(question, settings.lang)
   const [startedAt, setStartedAt] = useState<number | null>(null)
   const [used, setUsed] = useState<number | null>(null)
   /** 0：只有題目。1：主答案。之後每個追問佔兩步：先看題目，再看答案。 */
@@ -131,7 +133,7 @@ function Card(props: CardProps) {
   useKeys((key) => {
     const rating = RATINGS[RATING_KEYS.findIndex((k) => key === `Key${k}`)]
     if (key === 'Space') canStart ? start() : next()
-    else if (key === `Key${LANG_KEY}`) onSettings({ lang: lang === 'en' ? 'zh' : 'en' })
+    else if (bilingual && key === `Key${LANG_KEY}`) onSettings({ lang: lang === 'en' ? 'zh' : 'en' })
     else if (rating) void rate(rating)
     else return false
     return true
@@ -146,15 +148,17 @@ function Card(props: CardProps) {
         <span>
           {props.number} / {props.questions.length}
         </span>
-        <Choice
-          label="語言"
-          options={[
-            ['en', 'EN'],
-            ['zh', '中'],
-          ]}
-          value={lang}
-          onChange={(value) => onSettings({ lang: value })}
-        />
+        {bilingual && (
+          <Choice
+            label="語言"
+            options={[
+              ['en', 'EN'],
+              ['zh', '中'],
+            ]}
+            value={lang}
+            onChange={(value) => onSettings({ lang: value })}
+          />
+        )}
         <progress max={props.questions.length} value={props.number - 1} aria-hidden="true" />
       </header>
 
@@ -252,7 +256,12 @@ function Card(props: CardProps) {
           </button>
         )}
         <p className="keys">
-          <kbd>空白鍵</kbd> 下一步　<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> 自評　<kbd>C</kbd> 切換語言
+          <kbd>空白鍵</kbd> 下一步　<kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd> 自評
+          {bilingual && (
+            <>
+              　<kbd>C</kbd> 切換語言
+            </>
+          )}
         </p>
       </footer>
     </main>

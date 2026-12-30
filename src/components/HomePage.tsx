@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { daysSinceBackup } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
 import { categoryKey, groupQuestions } from '../lib/group.ts'
+import { hasEnglish } from '../lib/language.ts'
 import { countLevels, latestAttempts, LEVELS, pickRound } from '../lib/select.ts'
 import type { Settings } from '../lib/settings.ts'
 import type { Question } from '../types.ts'
@@ -40,6 +41,7 @@ export function HomePage(props: {
   }
 
   const latest = latestAttempts(attempts)
+  const bilingual = bank.questions.some(hasEnglish)
   const inPlay = bank.questions.filter((q) => !settings.priorityOnly || q.priority)
   // 分類可能在更新題庫後消失，只看還存在的
   const existing = new Set(bank.questions.map(categoryKey))
@@ -80,7 +82,7 @@ export function HomePage(props: {
           {[
             !settings.size && '不限題數',
             settings.seconds ? `${settings.seconds} 秒` : '不計時',
-            settings.lang === 'en' ? 'English' : '中文',
+            bilingual && (settings.lang === 'en' ? 'English' : '中文'),
             settings.priorityOnly && '只練優先題',
           ]
             .filter(Boolean)
@@ -197,13 +199,22 @@ export function HomePage(props: {
         </button>
       </div>
 
-      {choosing && <RoundSettings settings={settings} onSettings={onSettings} onClose={() => setChoosing(false)} />}
+      {choosing && (
+        <RoundSettings
+          settings={settings}
+          bilingual={bilingual}
+          onSettings={onSettings}
+          onClose={() => setChoosing(false)}
+        />
+      )}
     </div>
   )
 }
 
 function RoundSettings(props: {
   settings: Settings
+  /** 題庫有沒有英文版，沒有就不用選語言 */
+  bilingual: boolean
   onSettings: (change: Partial<Settings>) => void
   onClose: () => void
 }) {
@@ -251,16 +262,20 @@ function RoundSettings(props: {
           value={settings.seconds}
           onChange={(seconds) => onSettings({ seconds })}
         />
-        <span>語言</span>
-        <Choice
-          label="語言"
-          options={[
-            ['en', 'English'],
-            ['zh', '中文'],
-          ]}
-          value={settings.lang}
-          onChange={(lang) => onSettings({ lang })}
-        />
+        {props.bilingual && (
+          <>
+            <span>語言</span>
+            <Choice
+              label="語言"
+              options={[
+                ['en', 'English'],
+                ['zh', '中文'],
+              ]}
+              value={settings.lang}
+              onChange={(lang) => onSettings({ lang })}
+            />
+          </>
+        )}
         {settings.seconds > 0 && (
           <>
             <span>提示音</span>
