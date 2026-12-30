@@ -74,6 +74,7 @@ const SETTING_CHECKS: Record<keyof Settings, (v: unknown) => boolean> = {
   sound: (v) => typeof v === 'boolean',
   priorityOnly: (v) => typeof v === 'boolean',
   categories: (v) => Array.isArray(v) && v.every(isText),
+  collapsed: (v) => Array.isArray(v) && v.every(isText),
 }
 
 /** 缺少的欄位匯入時會用預設值，有的欄位就要正確。 */

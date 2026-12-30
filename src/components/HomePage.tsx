@@ -36,6 +36,7 @@ export function HomePage(props: {
   const existing = new Set(bank.questions.map(categoryKey))
   const selected = settings.categories.filter((key) => existing.has(key))
   const pool = selected.length ? inPlay.filter((q) => selected.includes(categoryKey(q))) : inPlay
+  const collapsed = settings.collapsed ?? []
   const total = countLevels(pool, latest)
   const count = settings.size ? Math.min(settings.size, pool.length) : pool.length
   const overdue = daysSinceBackup(attempts, lastBackup, reminderDismissedAt, Date.now())
@@ -134,39 +135,56 @@ export function HomePage(props: {
       </div>
       {groupQuestions(bank, inPlay).map(({ source, categories }) => {
         const keys = categories.map((c) => c.key)
+        const picked = keys.filter((key) => selected.includes(key)).length
+        const isOpen = !collapsed.includes(source.code)
         return (
           <section key={source.code} className="scope" aria-label={source.label}>
             <div className="scope-head">
-              <h2>{source.label}</h2>
+              <h2>
+                <button
+                  className="fold"
+                  aria-expanded={isOpen}
+                  onClick={() =>
+                    onSettings({
+                      collapsed: isOpen ? [...collapsed, source.code] : collapsed.filter((c) => c !== source.code),
+                    })
+                  }
+                >
+                  {source.label}
+                  <small>{picked ? `已選 ${picked} / ${keys.length} 類` : `${keys.length} 類`}</small>
+                </button>
+              </h2>
               <button className="link" onClick={() => toggle(keys)}>
-                {keys.every((key) => selected.includes(key)) ? '取消全選' : '全選'}
+                {picked === keys.length ? '取消全選' : '全選'}
               </button>
             </div>
-            <div className="tiles">
-              {categories.map((category) => {
-                const levels = countLevels(category.questions, latest)
-                const practiced = LEVELS.filter((l) => l !== 'new' && levels[l] > 0)
-                return (
-                  <button
-                    key={category.key}
-                    className="tile"
-                    aria-pressed={selected.includes(category.key)}
-                    onClick={() => toggle([category.key])}
-                  >
-                    <span className="tile-name">{category.name}</span>
-                    <span className="tile-count">
-                      {category.questions.length} 題
-                      {practiced.map((l) => (
-                        <span key={l} data-level={l}>
-                          {LEVEL_LABEL[l]} {levels[l]}
-                        </span>
-                      ))}
-                    </span>
-                    <LevelBar counts={levels} />
-                  </button>
-                )
-              })}
-            </div>
+            {isOpen && (
+              <div className="tiles">
+                {categories.map((category) => {
+                  const levels = countLevels(category.questions, latest)
+                  const practiced = LEVELS.filter((l) => l !== 'new' && levels[l] > 0)
+                  return (
+                    <button
+                      key={category.key}
+                      className="tile"
+                      aria-pressed={selected.includes(category.key)}
+                      onClick={() => toggle([category.key])}
+                    >
+                      <span className="tile-name">{category.name}</span>
+                      <span className="tile-count">
+                        {category.questions.length} 題
+                        {practiced.map((l) => (
+                          <span key={l} data-level={l}>
+                            {LEVEL_LABEL[l]} {levels[l]}
+                          </span>
+                        ))}
+                      </span>
+                      <LevelBar counts={levels} />
+                    </button>
+                  )
+                })}
+              </div>
+            )}
           </section>
         )
       })}

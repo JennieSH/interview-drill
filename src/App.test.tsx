@@ -79,3 +79,13 @@ test('每個分頁記住自己的捲動位置，再按一次目前的分頁回�
   await user.click(button('題目'))
   expect(scrolled.at(-1)).toBe(0)
 })
+
+test('首頁的題庫可以收合，收合後仍看得到選了幾類', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: '全選' }))
+  await user.click(button(/題庫一/))
+  expect(button(/題庫一/).getAttribute('aria-expanded')).toBe('false')
+  expect(button(/題庫一/).textContent).toContain('已選 1 / 1 類')
+  expect(screen.queryByRole('button', { name: /^分類/ })).toBeNull()
+})

@@ -68,6 +68,8 @@ export interface Settings {
   priorityOnly: boolean
   /** 選取的分類；空的代表全部 */
   categories: string[]
+  /** 首頁收合的題庫代號 */
+  collapsed?: string[]
 }
 
 export interface Backup {

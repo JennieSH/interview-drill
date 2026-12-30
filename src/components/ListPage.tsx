@@ -49,7 +49,7 @@ export function ListPage(props: {
 
   return (
     <>
-      <div className="filters">
+      <div className="search-bar">
         <input
           type="search"
           className="search"
@@ -67,6 +67,8 @@ export function ListPage(props: {
           value={settings.lang}
           onChange={(lang) => props.onSettings({ lang })}
         />
+      </div>
+      <div className="filters">
         <select
           aria-label="題庫"
           value={filter.source}

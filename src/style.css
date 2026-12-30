@@ -161,7 +161,12 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .settings-rows .choice button { flex: 1; padding: 0; }
 
 .scope { margin-top: 1.25rem; }
-.scope-head { display: flex; align-items: center; justify-content: space-between; }
+.scope-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.scope-head h2 { flex: 1; min-width: 0; }
+.fold { display: flex; align-items: center; gap: 0.6rem; width: 100%; min-height: 2.75rem; padding: 0; font-weight: inherit; text-align: left; }
+.fold::before { content: ''; flex: none; width: 0.45rem; height: 0.45rem; margin: 0 0.15rem; border: solid var(--muted); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.fold[aria-expanded='true']::before { transform: rotate(45deg); }
+.scope-head .link { flex: none; }
 .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr)); gap: 0.6rem; }
 .tile { display: flex; flex-direction: column; padding: 0.7rem 0.8rem 0.8rem; border-radius: 0.75rem; text-align: left; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .tile[aria-pressed='true'] { background: color-mix(in srgb, var(--accent) 12%, var(--surface)); box-shadow: inset 0 0 0 1.5px var(--accent); }
@@ -172,9 +177,19 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .bar i { flex-basis: 0; background: var(--level); }
 
 /* 題目列表 */
+/* 搜尋和分類標題捲動時留在上方，題目多時才知道自己在哪裡 */
+.search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 0.6rem;
+  margin-top: calc(-0.6rem - env(safe-area-inset-top));
+  padding: calc(0.6rem + env(safe-area-inset-top)) 0 0.6rem;
+  background: var(--bg);
+}
+.search-bar .choice { flex: none; }
 .filters { display: grid; grid-template-columns: 1fr auto; gap: 0.6rem; margin-bottom: 0.75rem; }
-.filters .choice { display: flex; }
-.filters .choice button { flex: 1; }
 .filters select {
   min-width: 0;
   min-height: 2.75rem;
@@ -189,10 +204,10 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 }
 .search { width: 100%; min-width: 0; min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface); }
 .list-source { margin-top: 2rem; }
-.list-source h2 { margin: 1rem 0 0.5rem; color: var(--muted); font-size: 0.95rem; }
+.list-source h2 { position: sticky; top: calc(3.95rem + env(safe-area-inset-top)); margin: 0.5rem 0 0; padding: 0.4rem 0; background: var(--bg); color: var(--muted); font-size: 0.95rem; }
 .questions { list-style: none; border-radius: 0.75rem; overflow: hidden; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .questions li + li { border-top: 1px solid var(--line); }
-.questions button { display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.7rem 1rem; text-align: left; line-height: 1.45; }
+.questions button { scroll-margin: calc(7rem + env(safe-area-inset-top)) 0 calc(5rem + var(--tabs)); display: flex; align-items: center; gap: 0.75rem; width: 100%; min-height: 3.25rem; padding: 0.7rem 1rem; text-align: left; line-height: 1.45; }
 .questions button:focus-visible { outline-offset: -3px; }
 .question-text { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .level { flex: none; padding: 0.1rem 0.5rem; border-radius: 1rem; font-size: 0.8rem; font-weight: 600; color: var(--level); background: color-mix(in srgb, var(--level) 13%, transparent); }
