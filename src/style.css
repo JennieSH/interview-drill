@@ -383,7 +383,7 @@ dialog.sheet {
 /* 設定：分組清單，一組一個色塊 */
 .group h2 { font-size: 0.875rem; color: var(--muted); }
 .group > h2, .group > p { padding-inline: 1rem; }
-.page > .group > * + * { margin-top: 0.5rem; }
+.page > .group > * + :not(dialog) { margin-top: 0.5rem; }
 .rows { border-radius: 1rem; overflow: hidden; background: var(--surface); }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.5rem; padding: 0.5rem 1rem; text-align: left; }
 .row + .row { border-top: 1px solid var(--line); }

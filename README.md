@@ -19,7 +19,7 @@ It is for people who keep interview answers in Markdown and prepare in both Chin
 
 | Choose what to practice | Check the answer and rate yourself | Browse all questions |
 |---|---|---|
-| <img src="docs/screenshots/home.png" width="260" alt="Home page with the number of questions at each level, practice settings, and categories to choose from"> | <img src="docs/screenshots/practice.png" width="260" alt="Practice page with a question, its answer, and three self-rating buttons"> | <img src="docs/screenshots/list.png" width="260" alt="Question list with search, filters, and the latest rating for each question"> |
+| <img src="docs/screenshots/home.png" width="260" alt="Home page with what the next round contains, a level bar, and categories to choose from"> | <img src="docs/screenshots/practice.png" width="260" alt="Practice page with a question, its answer, and three self-rating buttons"> | <img src="docs/screenshots/list.png" width="260" alt="Question list with search, filters, and the latest rating for each question"> |
 
 Dark mode on a computer:
 
@@ -31,7 +31,7 @@ The screenshots use the fictional questions in [`example/`](example/).
 
 1. **Prepare a question bank file.** This step needs a computer and a few terminal commands. Follow [Question banks](docs/DEVELOPMENT.md#question-banks) to build one from the examples or from your own notes.
 2. **Open the app** and go to **設定** (Settings).
-3. Press **選擇檔案** (Choose file) and pick the question bank file.
+3. Press **匯入** (Import) and pick the question bank file.
 4. Look over the changes, then press **套用** (Apply).
 5. Go to **練習** (Practice) and press **開始練習** (Start practice).
 
@@ -45,9 +45,9 @@ To move a question bank file from a Mac, send it with AirDrop, save it to Files,
 
 ### Practice
 
-1. Choose one or more categories, or leave them all unselected to practice everything. Press a question bank's name to fold it. **只練優先題** (Priority only) limits the round to questions you marked as priority.
-2. Open **練習設定** (Practice settings) to set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, and the language. With a countdown on, you can also turn on a sound for when time is up, and the app asks your device to keep the screen on.
-3. Answer out loud, then press **看答案** (Show answer).
+1. The home page shows what the next round contains. To narrow it down, press a question bank's name to open it and choose one or more categories. Leave them all unselected to practice everything.
+2. Press the line under the number of questions, such as **不計時・中文** (No timer, Chinese), to open **練習設定** (Practice settings). You can set the number of questions (5, 10 or no limit), a 60 or 120 second countdown, the language, and **只練優先題** (Priority only), which limits the round to questions you marked as priority. With a countdown on, you can also turn on a sound for when time is up.
+3. Answer out loud. The app asks your device to keep the screen on for up to 5 minutes per question. Then press **看答案** (Show answer).
 4. Rate yourself **不會** (Don't know), **普通** (So-so) or **熟** (Know it well). If you press the wrong one, use **復原** (Undo).
 5. At the end of the round, you can practice the questions you didn't know again. To leave early, press **結束** (End) or go back.
 

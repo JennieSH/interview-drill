@@ -1,7 +1,8 @@
 import type { Attempt, Question, Rating } from '../types.ts'
 
 export type Level = Rating | 'new'
-export const LEVELS: Level[] = ['again', 'new', 'ok', 'good']
+/** 畫面上一律照這個順序 */
+export const LEVELS: Level[] = ['again', 'ok', 'good', 'new']
 
 /** 每題最近一次的自評。 */
 export function latestAttempts(attempts: Attempt[]): Map<string, Attempt> {

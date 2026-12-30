@@ -109,7 +109,7 @@ export function HomePage(props: {
       <section aria-label="熟練度">
         <LevelBar counts={total} />
         <ul className="legend">
-          {(['again', 'ok', 'good', 'new'] as const).map((level) => (
+          {LEVELS.map((level) => (
             <li key={level} data-level={level}>
               {LEVEL_LABEL[level]} <b>{total[level]}</b>
             </li>

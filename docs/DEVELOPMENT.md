@@ -152,7 +152,7 @@ git ls-files
 | `src/lib/backup.ts` | Backup files and reminders |
 | `src/lib/db.ts` | Reads and writes IndexedDB |
 | `src/lib/persistence.ts` | Asks for persistent storage and reports its status |
-| `src/lib/wakeLock.ts` | Keeps the screen on during the countdown |
+| `src/lib/wakeLock.ts` | Keeps the screen on while answering, for up to 5 minutes |
 | `src/lib/theme.ts` | Dark mode |
 | `src/components/` | Pages and UI |
 
