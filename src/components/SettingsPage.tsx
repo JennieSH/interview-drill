@@ -183,14 +183,16 @@ export function SettingsPage(props: {
             onClose={closeAll}
             actions={
               <>
-                <button className="secondary" disabled={empty} onClick={() => void backUp()}>
-                  先備份
+                {!empty && (
+                  <button className="primary" onClick={() => void backUp()}>
+                    先備份
+                  </button>
+                )}
+                <button className="secondary" onClick={closeAll}>
+                  取消
                 </button>
                 <button className="secondary danger" onClick={() => void clear()}>
                   確定清空
-                </button>
-                <button className="secondary" onClick={closeAll}>
-                  取消
                 </button>
               </>
             }

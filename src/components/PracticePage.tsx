@@ -103,7 +103,7 @@ function Card(props: CardProps) {
   // 換題後把焦點移到題目，螢幕閱讀器才會唸出新的題目
   useEffect(() => heading.current?.focus({ preventScroll: true }), [])
 
-  useWakeLock(startedAt !== null && step === 0)
+  useWakeLock(step === 0)
 
   useEffect(() => {
     // 答案可能很長，新出現的追問和它的答案都要捲到看得見的地方
@@ -155,7 +155,7 @@ function Card(props: CardProps) {
           value={lang}
           onChange={(value) => onSettings({ lang: value })}
         />
-        <progress max={props.questions.length} value={props.number} aria-hidden="true" />
+        <progress max={props.questions.length} value={props.number - 1} aria-hidden="true" />
       </header>
 
       <article>
@@ -291,8 +291,8 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
           </ul>
         </section>
       )}
-      {props.undoBar}
       <div className="actions">
+        {props.undoBar}
         {props.error && <p className="alert">{props.error}</p>}
         {weak.length > 0 && (
           <button className="primary" onClick={() => tapped() && props.onRestart(weak)}>

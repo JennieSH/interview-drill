@@ -6,7 +6,7 @@ type Counts = Record<Level, number>
 /** 熟練度比例。沒練過的部分留空，所以條越滿代表練過越多。 */
 export const LevelBar = ({ counts }: { counts: Counts }) => (
   <span className="bar" aria-hidden="true">
-    {(['good', 'ok', 'again', 'new'] as const).map(
+    {(['again', 'ok', 'good', 'new'] as const).map(
       (l) => counts[l] > 0 && <i key={l} data-level={l} style={{ flexGrow: counts[l] }} />,
     )}
   </span>

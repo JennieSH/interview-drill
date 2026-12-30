@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-test('倒數時取得，回到前景時重新取得，結束時釋放', async () => {
+test('回答時取得，回到前景時重新取得，結束時釋放', async () => {
   const release = vi.fn(async () => {})
   const request = vi.fn(async () => ({ release }))
   vi.stubGlobal('navigator', { wakeLock: { request } })
@@ -26,4 +26,17 @@ test('倒數時取得，回到前景時重新取得，結束時釋放', async ()
   expect(release).toHaveBeenCalledTimes(1)
   document.dispatchEvent(new Event('visibilitychange'))
   expect(request).toHaveBeenCalledTimes(2)
+})
+
+test('超過 5 分鐘就放開，回到前景也不再取得', async () => {
+  vi.useFakeTimers()
+  const release = vi.fn(async () => {})
+  const request = vi.fn(async () => ({ release }))
+  vi.stubGlobal('navigator', { wakeLock: { request } })
+  renderHook(() => useWakeLock(true))
+  await act(() => vi.advanceTimersByTimeAsync(5 * 60 * 1000))
+  expect(release).toHaveBeenCalledTimes(1)
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(request).toHaveBeenCalledTimes(1)
+  vi.useRealTimers()
 })

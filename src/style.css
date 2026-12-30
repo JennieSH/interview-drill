@@ -114,12 +114,14 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .start-bar {
   position: sticky;
   bottom: var(--tabs);
+  /* 左右多蓋一點，捲過去的卡片邊線才不會露出來 */
+  margin-inline: -4px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   margin-top: auto;
-  padding: 0.75rem 0;
+  padding: 0.75rem 4px;
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
@@ -253,7 +255,7 @@ progress::-moz-progress-bar { background: var(--accent); }
 .undo { color: var(--muted); font-size: 0.9rem; }
 .undo .link { margin-left: 0.5rem; }
 /* 浮在按鈕列上方，出現和消失時不會推動題目 */
-.practice .undo {
+.actions .undo {
   position: absolute;
   bottom: calc(100% + 0.5rem);
   left: 50%;
@@ -264,6 +266,7 @@ progress::-moz-progress-bar { background: var(--accent); }
   box-shadow: inset 0 0 0 1px var(--line);
   white-space: nowrap;
 }
+.summary .plain { padding-bottom: 4rem; }
 .summary { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: 0; }
 .summary > * + * { margin-top: 1.75rem; }
 .summary .plain { margin-top: 0.6rem; }
