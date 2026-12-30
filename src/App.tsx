@@ -24,7 +24,7 @@ import type { Attempt, Question, Rating } from './types.ts'
 type Tab = 'home' | 'list' | 'settings'
 /** 分頁、名稱、圖示（24x24 的線條） */
 const TABS: [Tab, 'practice' | 'questions' | 'settings', string][] = [
-  ['home', 'practice', 'M4 5h16v11h-9l-4 4v-4H4zM8 9h8M8 12h5'],
+  ['home', 'practice', 'M6 4h12v4.5L12 20 6 8.5zM6.3 9.2 18 6M8.9 14.1l7.5-2.1'],
   ['list', 'questions', 'M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'],
   ['settings', 'settings', 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4'],
 ]
