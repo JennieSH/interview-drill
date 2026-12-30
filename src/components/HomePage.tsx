@@ -50,6 +50,7 @@ export function HomePage(props: {
 
   return (
     <>
+      <h1>練習</h1>
       {overdue !== null && (
         <p className="alert">
           已經 {overdue} 天沒有備份練習紀錄。
@@ -124,7 +125,7 @@ export function HomePage(props: {
       </details>
 
       <div className="section-head">
-        <h1>選擇範圍</h1>
+        <h2>選擇範圍</h2>
         <button
           className="chip"
           aria-pressed={settings.priorityOnly}
@@ -140,7 +141,7 @@ export function HomePage(props: {
         return (
           <section key={source.code} className="scope" aria-label={source.label}>
             <div className="scope-head">
-              <h2>
+              <h3>
                 <button
                   className="fold"
                   aria-expanded={isOpen}
@@ -153,7 +154,7 @@ export function HomePage(props: {
                   {source.label}
                   <small>{picked ? `已選 ${picked} / ${keys.length} 類` : `${keys.length} 類`}</small>
                 </button>
-              </h2>
+              </h3>
               <button className="link" onClick={() => toggle(keys)}>
                 {picked === keys.length ? '取消全選' : '全選'}
               </button>

@@ -214,7 +214,7 @@ function Card(props: CardProps) {
 
       <footer className="actions">
         {step === 0 && props.undoBar}
-        {props.error && <p className="alert">{props.error}</p>}
+        {props.error && <p className="error" role="alert">{props.error}</p>}
         {canStart && (
           <button className="primary" onClick={start}>
             開始倒數
@@ -293,7 +293,7 @@ function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
       )}
       <div className="actions">
         {props.undoBar}
-        {props.error && <p className="alert">{props.error}</p>}
+        {props.error && <p className="error" role="alert">{props.error}</p>}
         {weak.length > 0 && (
           <button className="primary" onClick={() => tapped() && props.onRestart(weak)}>
             再練這 {weak.length} 題

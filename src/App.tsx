@@ -60,7 +60,7 @@ export function App() {
     window.scrollTo(0, round ? 0 : scrolls.current[tab])
   }, [tab, round])
 
-  if (!stored) return <main className="page">{error && <p className="alert">{error}</p>}</main>
+  if (!stored) return <main className="page">{error && <p className="error">{error}</p>}</main>
 
   const start = (questions: Question[]) => {
     setError('')

@@ -35,7 +35,7 @@ export function SettingsPage(props: {
       if (!text) return
       setMessage({ error: false, text })
     } catch (e) {
-      setMessage({ error: true, text: (e as Error).message })
+      setMessage({ error: true, text: `沒有成功：${(e as Error).message}` })
     }
     // 訊息在最上面，按下方的按鈕時要捲上去才看得到
     window.scrollTo(0, 0)
@@ -88,7 +88,7 @@ export function SettingsPage(props: {
   const empty = !bank && !attempts.length
 
   const status = message && (
-    <p className={message.error ? 'alert' : 'success'} role="status">
+    <p className={message.error ? 'error' : 'success'} role="status">
       {message.text}
       {message.imported && bank && (
         <button className="link" onClick={props.onPractice}>
@@ -100,6 +100,7 @@ export function SettingsPage(props: {
 
   return (
     <>
+      <h1>設定</h1>
       {isIphoneSafari() && (
         <p className="alert">
           請先用 Safari 的「分享 → 加入主畫面」，再從主畫面開啟並匯入。Safari 和主畫面的資料可能不互通。
@@ -109,7 +110,7 @@ export function SettingsPage(props: {
       {!plan && !clearing && status}
 
       <section>
-        <h1>匯入</h1>
+        <h2>匯入</h2>
         <p>
           選擇題庫檔或備份檔，套用前會先列出變動。備份檔裡已經有的練習紀錄會略過，只加入沒有的。
         </p>
@@ -121,18 +122,18 @@ export function SettingsPage(props: {
       </section>
 
       <section>
-        <h1>備份與匯出</h1>
+        <h2>備份與匯出</h2>
         <p className="alert">
           資料只存在這個裝置，<strong>從主畫面移除 APP 或換裝置就會消失</strong>。
         </p>
 
-        <h2>備份</h2>
+        <h3>備份</h3>
         <p>上次備份：{lastBackupText}</p>
         <p className="hint">備份檔包含題庫、練習紀錄和設定。含個人資訊，不要放到公開或共用的地方。</p>
         <button className="primary" disabled={empty} onClick={() => void backUp()}>
           立即備份
         </button>
-        <h2>持久儲存</h2>
+        <h3>持久儲存</h3>
         {persisted !== undefined && (
           <p>
             {persisted
@@ -143,7 +144,7 @@ export function SettingsPage(props: {
       </section>
 
       <section>
-        <h1>外觀</h1>
+        <h2>外觀</h2>
         <Choice
           label="外觀"
           options={[
@@ -157,7 +158,7 @@ export function SettingsPage(props: {
       </section>
 
       <section>
-        <h1>這台裝置</h1>
+        <h2>這台裝置</h2>
         <dl className="facts">
           <dt>題庫</dt>
           <dd>{bank ? `${bank.questions.length} 題，${formatDate(bank.generatedAt)} 轉檔` : '還沒匯入'}</dd>
@@ -167,7 +168,7 @@ export function SettingsPage(props: {
       </section>
 
       <section>
-        <h1>清空全部資料</h1>
+        <h2>清空全部資料</h2>
         <button
           className="secondary danger"
           onClick={() => {

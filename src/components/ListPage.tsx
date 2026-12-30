@@ -31,7 +31,14 @@ export function ListPage(props: {
 }) {
   const { filter, settings } = props
   const { bank, attempts } = props.stored
-  if (!bank) return <p className="empty">匯入題庫後，這裡會列出所有題目。</p>
+  if (!bank) {
+    return (
+      <>
+        <h1>題目</h1>
+        <p className="empty">匯入題庫後，這裡會列出所有題目。</p>
+      </>
+    )
+  }
 
   const set = (change: Partial<ListFilter>) => props.onFilter({ ...filter, ...change })
   const latest = latestAttempts(attempts)
@@ -49,6 +56,7 @@ export function ListPage(props: {
 
   return (
     <>
+      <h1>題目</h1>
       <div className="search-bar">
         <input
           type="search"
@@ -98,12 +106,12 @@ export function ListPage(props: {
       {matches.length === 0 && <p className="empty">沒有符合條件的題目。</p>}
       {groupQuestions(bank, matches).map(({ source, categories }) => (
         <section key={source.code} className="list-source">
-          <h1>{source.label}</h1>
+          <h2>{source.label}</h2>
           {categories.map((category) => (
             <section key={category.key}>
-              <h2>
+              <h3>
                 {category.name} <small>{category.questions.length}</small>
-              </h2>
+              </h3>
               <ul className="questions">
                 {category.questions.map((q) => {
                   const level = levelOf(q)
