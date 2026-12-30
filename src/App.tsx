@@ -148,6 +148,11 @@ export function App() {
   return (
     <I18n value={t}>
       <nav className="tabs" aria-label={t.nav}>
+        {/* 只在寬螢幕顯示 */}
+        <span className="brand">
+          <img src="./icon.svg" alt="" />
+          Interview Drill
+        </span>
         {TABS.map(([id, label, icon]) => (
           <button key={id} aria-current={tab === id ? 'page' : undefined} onClick={() => openTab(id)}>
             <svg viewBox="0 0 24 24" aria-hidden="true">

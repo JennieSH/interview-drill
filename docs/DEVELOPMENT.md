@@ -178,7 +178,10 @@ Edit `RATING_KEYS` and `LANG_KEY` in `src/components/PracticePage.tsx`, and the 
 
 ### Change the app icon
 
-Edit `public/icon.svg`, which is the browser tab icon. Then export `icon-180.png`, `icon-192.png` and `icon-512.png` from it **without the rounded corners**, because phones crop the icon themselves.
+- `public/icon.svg` is the browser tab icon and the mark in the desktop header. Its background is transparent.
+- `docs/app-icon.svg` is the phone icon. Phones do not support transparency and crop the corners themselves, so it has a solid background and **no rounded corners**.
+
+The drill shape is the same in both files, so change them together. Then export `icon-180.png`, `icon-192.png` and `icon-512.png` from `docs/app-icon.svg` into `public/`.
 
 ## AI tools
 
