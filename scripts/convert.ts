@@ -62,7 +62,8 @@ for (const { code, label, file } of sources) {
   const path = join(from, file)
   if (!existsSync(path)) stop(`找不到檔案：${path}`)
   const result = parseMarkdown(readFileSync(path, 'utf8'), code)
-  for (const e of result.errors) console.error(`${file}:${e.line}  ${e.message.zh}`)
+  for (const e of result.errors) console.error(`${file}:${e.line}  ${e.subject ? `${e.subject.zh}：` : ''}${e.message.zh}`)
+  if (result.unlabeled) console.log(`  沒有語言標籤，內容全部當成答案：${result.unlabeled} 題`)
   failed += result.errors.length
   questions.push(...result.questions)
   const count = (key: 'pending' | 'priority') => result.questions.filter((q) => q[key]).length

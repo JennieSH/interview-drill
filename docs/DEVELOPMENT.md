@@ -87,7 +87,8 @@ The app offers [`example/template.zh.md`](../example/template.zh.md) and [`examp
   - Chinese only: leave out the English title and every `**English**` answer.
   - English only: write the English question after the number (`### Q1. Tell me about yourself`), leave out every `**中文**` answer, and write follow-ups as `**Follow-up: Why?**`.
   - If only part of a language is missing, conversion fails, because that is usually a mistake.
-- Other paragraphs become notes to yourself, shown apart from the answer.
+- A question with no `**中文**` or `**English**` label at all is fine too, as long as it has no English title under a Chinese question. Everything under it becomes the answer, in the language it is written in. `**追問：問題？** 答案` or `**Follow-up: Question?** Answer` starts a follow-up.
+- In labeled questions, other paragraphs become notes to yourself, shown apart from the answer.
 - Under a `## 優先準備…` or `## Priority questions` heading, lines such as `1. Q4、Q4-1 reason` or `1. Q4, Q4-1 reason` mark those questions as **Priority**. The priority filters are hidden when the bank has none.
 - Questions containing `【確認】` or `[Confirm]` are tagged **Incomplete**. The tag goes away once you replace them all and convert again.
 - **Don't change existing question numbers.** History is matched by number. To insert a question, use a number such as `Q4-1`.

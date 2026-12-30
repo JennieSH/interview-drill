@@ -4,6 +4,7 @@ import type { Stored } from '../lib/db.ts'
 import { useT } from '../lib/i18n.ts'
 import { ImportError, parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
 import { checkMarkdown, isJson, mergeMarkdown, type CheckedFile } from '../lib/markdown.ts'
+import { groupErrors, type ErrorGroup } from '../lib/parse.ts'
 import { usePersisted } from '../lib/persistence.ts'
 import { fixPrompt } from '../lib/starter.ts'
 import type { Attempt, Bank, Question, Settings, Source, Theme } from '../types.ts'
@@ -349,9 +350,16 @@ export function SettingsPage(props: {
   )
 }
 
+/** 同一種錯誤先列出這麼多處，其他的收起來 */
+const SHOWN_PLACES = 3
+
 function Problems({ files, onClose }: { files: CheckedFile[]; onClose: () => void }) {
   const t = useT()
-  const errors = files.flatMap((f) => f.errors.map((e) => `${f.name} ${t.line(e.line)}${t.colon} ${e.message[t.lang]}`))
+  const place = ({ line, subject }: ErrorGroup['places'][number]) =>
+    subject ? `${t.line(line)}${t.colon}${t.lang === 'en' ? ' ' : ''}${subject[t.lang]}` : t.line(line)
+  const errors = files.flatMap((f) =>
+    groupErrors(f.errors).map((g) => `- ${g.message[t.lang]}\n${g.places.map((p) => `  - ${f.name} ${place(p)}`).join('\n')}`),
+  )
   return (
     <Sheet
       title={t.checkTitle}
@@ -372,12 +380,21 @@ function Problems({ files, onClose }: { files: CheckedFile[]; onClose: () => voi
           <p className="hint">{file.errors.length ? t.fileProblems(file.errors.length) : t.fileOk(file.questions.length)}</p>
           {file.errors.length > 0 && (
             <ul>
-              {file.errors.map((e, n) => (
-                <li key={n}>
-                  <b>{t.line(e.line)}</b>
-                  <span>{e.message[t.lang]}</span>
-                </li>
-              ))}
+              {groupErrors(file.errors).map(({ message, places }) => {
+                const list = (some: typeof places) => some.map((p, i) => <small key={i}>{place(p)}</small>)
+                return (
+                  <li key={message.zh}>
+                    {message[t.lang]}
+                    {list(places.slice(0, SHOWN_PLACES))}
+                    {places.length > SHOWN_PLACES && (
+                      <details>
+                        <summary>{t.morePlaces(places.length - SHOWN_PLACES)}</summary>
+                        {list(places.slice(SHOWN_PLACES))}
+                      </details>
+                    )}
+                  </li>
+                )
+              })}
             </ul>
           )}
         </section>
@@ -413,6 +430,7 @@ function MarkdownPreview(props: {
             <div>
               <h3>{file.name}</h3>
               <p>{[t.count(file.count), file.updates ? t.updatesBank(file.updates.label) : t.newBank].join(t.dot)}</p>
+              {file.unlabeled > 0 && <p>{t.unlabeled(file.unlabeled)}</p>}
               {file.oneLanguage > 0 && <p>{t.oneLanguage(file.oneLanguage)}</p>}
             </div>
             {file.canUpdate && (

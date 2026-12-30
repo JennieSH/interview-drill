@@ -141,7 +141,7 @@ test('其中一個 Markdown 有錯就都不匯入，並列出檔名、行號和�
   expect(sheet.textContent).toContain('第 3 行')
   expect(screen.queryByRole('button', { name: '套用' })).toBeNull()
   await user.click(button('複製給 AI 修正'))
-  expect(await navigator.clipboard.readText()).toContain('b.md 第 3 行： 看不懂的題目標題')
+  expect(await navigator.clipboard.readText()).toContain('b.md 第 3 行：沒有題號')
   expect(onImport).not.toHaveBeenCalled()
 })
 

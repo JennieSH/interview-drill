@@ -1,6 +1,6 @@
 import { onlyLang } from './language.ts'
 import { expect, test } from 'vitest'
-import { parseMarkdown } from './parse.ts'
+import { groupErrors, parseMarkdown } from './parse.ts'
 
 const answer = (zh = '答案', en = 'Answer') => `**中文**\n\n> ${zh}\n\n**English**\n\n> ${en}\n`
 const doc = (body: string, title = '### Q1. 題目') =>
@@ -119,7 +119,7 @@ test.each([
 
 test('標題格式錯誤、題號重複、缺英文題目、優先清單對不到', () => {
   const messages = (text: string) => parseMarkdown(text, 't').errors.map((e) => e.message.zh).join()
-  expect(messages(doc(answer(), '### 沒有題號'))).toContain('看不懂的題目標題')
+  expect(messages(doc(answer(), '### 沒有題號'))).toContain('不是題目格式')
   expect(messages(`${doc(answer())}\n### Q1. 又一題\n**T**\n\n${answer()}`)).toContain('重複')
   expect(messages(`## 一、分類\n\n### Q1. 題目\n\n${answer()}`)).toContain('粗體的英文題目')
   expect(messages(`## 優先準備\n\n1. Q9 沒有\n\n${doc(answer())}`)).toContain('找不到對應')
@@ -164,4 +164,38 @@ test('整題都沒有中文時，當作只有英文', () => {
 test('有英文答案、但中文題目缺英文標題時，仍然當作漏寫', () => {
   const { errors } = parseMarkdown('## 一、分類\n\n### Q1. 題目\n\n**English**\n\n> A\n', 't')
   expect(errors.map((e) => e.message.zh).join()).toContain('粗體的英文題目')
+})
+
+test('整題沒有語言標籤時，全部內容都是答案，追問分開', () => {
+  const { questions, errors, unlabeled } = parseMarkdown(
+    '## 網路\n\n### Q1. HTTPS 是什麼？\n\n**答：** 加密的 HTTP。\n\n- **加密**：看不到\n\n**重點**\n\n| a |\n|---|\n\n> 備註\n\n' +
+      '**追問：怎麼加密？** 用金鑰。\n\n再說明。\n\n---\n\n## English\n\n### Q2. What is REST?\n\n**Short version**\n\nAn API style.\n',
+    't',
+  )
+  expect(errors).toEqual([])
+  expect(unlabeled).toBe(2)
+  expect(questions[0]!.blocks).toEqual([
+    { type: 'zh', md: '加密的 HTTP。\n\n- **加密**：看不到\n\n**重點**\n\n| a |\n|---|\n\n> 備註' },
+  ])
+  expect(questions[0]!.extras).toEqual([
+    { kind: 'followup', title: { zh: '怎麼加密？', en: '怎麼加密？' }, blocks: [{ type: 'zh', md: '用金鑰。\n\n再說明。' }] },
+  ])
+  expect(questions[1]!.blocks).toEqual([{ type: 'en', md: '**Short version**\n\nAn API style.' }])
+  expect(questions.map(onlyLang)).toEqual(['zh', 'en'])
+})
+
+test('沒有標籤也沒有內容時報錯；有英文題目卻沒有標籤仍然算漏寫', () => {
+  const messages = (text: string) => parseMarkdown(text, 't').errors.map((e) => e.message.zh).join()
+  expect(messages('## 甲\n\n### Q1. 題目\n\n---\n')).toContain('下面沒有答案')
+  expect(messages('## 甲\n\n### Q1. 題目\n\n答案\n\n**追問：為什麼？**\n')).toContain('下面沒有答案')
+  expect(messages(doc('只有一段文字\n'))).toContain('找不到答案')
+})
+
+test('相同的錯誤合成一組，保留每一處的行號', () => {
+  const { errors } = parseMarkdown('## 甲\n\n### 一\n\n### 二\n\n### Q1. 題目\n', 't')
+  const groups = groupErrors(errors)
+  expect(groups.map((g) => g.places.map((p) => [p.line, p.subject?.zh]))).toEqual([
+    [[3, '一'], [5, '二']],
+    [[7, 'Q1']],
+  ])
 })

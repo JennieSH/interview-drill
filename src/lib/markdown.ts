@@ -9,6 +9,7 @@ export interface CheckedFile {
   /** 有錯時是讀得懂的部分，只用來顯示題數 */
   questions: Question[]
   errors: ParseError[]
+  unlabeled: number
 }
 
 export interface MergedFile {
@@ -16,6 +17,8 @@ export interface MergedFile {
   count: number
   /** 只寫了一種語言的題數。全部都只有一種時是 0，因為那是刻意的。 */
   oneLanguage: number
+  /** 整題沒有語言標籤、內容全部當成答案的題數 */
+  unlabeled: number
   /** 會更新的題庫；null 代表新增一個 */
   updates: Source | null
   /** 有對應的題庫，但使用者選擇新增 */
@@ -105,6 +108,7 @@ export function mergeMarkdown(
       name: file.name,
       count: questions.length,
       oneLanguage: single === questions.length ? 0 : single,
+      unlabeled: file.unlabeled,
       updates,
       canUpdate: Boolean(match),
     }

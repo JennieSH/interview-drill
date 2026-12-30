@@ -356,7 +356,8 @@ kbd { font: 0.8em var(--mono); padding: 0.1rem 0.35rem; border: 1px solid var(--
 /* Markdown */
 .prose { overflow-wrap: break-word; }
 .prose + .prose { margin-top: 0.75rem; }
-.prose > * + * { margin-top: 0.75rem; }
+.prose > * + *, .prose blockquote > * + * { margin-top: 0.75rem; }
+.prose blockquote { margin-inline: 0; margin-bottom: 0; padding-left: 0.875rem; border-left: 3px solid var(--line); }
 .prose ul, .prose ol { margin-bottom: 0; padding-left: 1.4rem; }
 .prose li + li { margin-top: 0.35rem; }
 code { font: 0.88em var(--mono); padding: 0.1em 0.3em; border-radius: 0.25rem; background: color-mix(in srgb, var(--ink) 8%, transparent); overflow-wrap: anywhere; }
@@ -395,7 +396,8 @@ dialog.sheet {
 .checked h2 { overflow-wrap: anywhere; }
 .checked ul { margin: 0.5rem 0 0; padding: 0; list-style: none; }
 .checked li { padding: 0.6rem 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
-.checked li b { display: block; color: var(--muted); font-size: 0.875rem; font-weight: 600; }
+.checked small { display: block; margin-top: 0.25rem; color: var(--muted); font-size: 0.875rem; }
+.checked summary { margin-top: 0.25rem; font-size: 0.875rem; }
 .sheet .row h3 { overflow-wrap: anywhere; }
 .sheet summary { cursor: pointer; min-height: 2rem; }
 
