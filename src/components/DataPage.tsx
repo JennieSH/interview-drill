@@ -1,10 +1,10 @@
-import { useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { backupFileName, createBackup, saveFile, type BackupState } from '../lib/backup.ts'
 import type { Stored } from '../lib/db.ts'
 import { parseFile, planImport, type ImportPlan } from '../lib/importing.ts'
 import { usePersisted } from '../lib/persistence.ts'
 import type { Question, Settings, Theme } from '../types.ts'
-import { Inline } from './ui.tsx'
+import { Inline, Sheet } from './ui.tsx'
 
 const formatDate = (value: string | number) =>
   new Date(value).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })
@@ -86,6 +86,17 @@ export function DataPage(props: {
   const lastBackupText = lastBackup ? formatDate(lastBackup.at) : '從來沒有'
   const empty = !bank && !attempts.length
 
+  const status = message && (
+    <p className={message.error ? 'alert' : 'success'} role="status">
+      {message.text}
+      {message.imported && bank && (
+        <button className="link" onClick={props.onPractice}>
+          開始練習
+        </button>
+      )}
+    </p>
+  )
+
   return (
     <>
       {isIphoneSafari() && (
@@ -93,16 +104,8 @@ export function DataPage(props: {
           請先用 Safari 的「分享 → 加入主畫面」，再從主畫面開啟並匯入。Safari 和主畫面的資料可能不互通。
         </p>
       )}
-      {message && (
-        <p className={message.error ? 'alert' : 'success'} role="status">
-          {message.text}
-          {message.imported && bank && (
-            <button className="link" onClick={props.onPractice}>
-              開始練習
-            </button>
-          )}
-        </p>
-      )}
+      {/* 面板打開時會蓋住頁面，訊息改顯示在面板裡 */}
+      {!plan && !clearing && status}
 
       <section>
         <h1>匯入</h1>
@@ -113,7 +116,7 @@ export function DataPage(props: {
           <input type="file" accept=".json,.txt,application/json,text/plain" onChange={readFile} />
           <span className="secondary">選擇檔案</span>
         </label>
-        {plan && <Preview plan={plan} onApply={() => void apply(plan)} onCancel={closeAll} />}
+        {plan && <Preview plan={plan} onApply={() => void apply(plan)} status={status} onCancel={closeAll} />}
       </section>
 
       <section>
@@ -150,48 +153,68 @@ export function DataPage(props: {
 
       <section>
         <h1>清空全部資料</h1>
-        {clearing ? (
-          <div className="preview">
+        <button
+          className="secondary danger"
+          onClick={() => {
+            setMessage(null)
+            setClearing(true)
+          }}
+        >
+          清空全部資料
+        </button>
+        {clearing && (
+          <Sheet
+            title="清空全部資料？"
+            onClose={closeAll}
+            actions={
+              <>
+                <button className="secondary" disabled={empty} onClick={() => void backUp()}>
+                  先備份
+                </button>
+                <button className="secondary danger" onClick={() => void clear()}>
+                  確定清空
+                </button>
+                <button className="secondary" onClick={closeAll}>
+                  取消
+                </button>
+              </>
+            }
+          >
+            {status}
             <p>
               會刪掉這個瀏覽器裡的題庫（{bank?.questions.length ?? 0} 題）、練習紀錄（{attempts.length} 筆）和設定，
               <strong>無法復原</strong>。電腦上的筆記和備份檔不受影響。
             </p>
             <p>上次備份：{lastBackupText}</p>
-            <div className="row">
-              <button className="secondary" disabled={empty} onClick={() => void backUp()}>
-                先備份
-              </button>
-              <button className="secondary danger" onClick={() => void clear()}>
-                確定清空
-              </button>
-              <button className="secondary" onClick={closeAll}>
-                取消
-              </button>
-            </div>
-          </div>
-        ) : (
-          <button
-            className="secondary danger"
-            onClick={() => {
-              closeAll()
-              setMessage(null)
-              setClearing(true)
-            }}
-          >
-            清空全部資料
-          </button>
+          </Sheet>
         )}
       </section>
     </>
   )
 }
 
-function Preview(props: { plan: ImportPlan; onApply: () => void; onCancel: () => void }) {
+function Preview(props: { plan: ImportPlan; status: ReactNode; onApply: () => void; onCancel: () => void }) {
   const { bank, diff, olderBank, newAttempts, knownAttempts, restoreSettings } = props.plan
   const changes = diff.added.length + diff.changed.length + diff.removed.length
   const nothing = changes === 0 && newAttempts.length === 0
   return (
-    <div className="preview">
+    <Sheet
+      title="匯入內容"
+      onClose={props.onCancel}
+      actions={
+        <>
+          {!nothing && (
+            <button className="primary" onClick={props.onApply}>
+              套用
+            </button>
+          )}
+          <button className="secondary" onClick={props.onCancel}>
+            {nothing ? '關閉' : '取消'}
+          </button>
+        </>
+      }
+    >
+      {props.status}
       {olderBank && (
         <p className="alert">
           {bank ? '這份題庫比現在的舊，套用後會換回舊內容。' : '備份裡的題庫比現在的舊，所以只合併練習紀錄。'}
@@ -209,17 +232,7 @@ function Preview(props: { plan: ImportPlan; onApply: () => void; onCancel: () =>
       )}
       {knownAttempts > 0 && <p className="hint">{knownAttempts} 筆練習紀錄已經有了，會略過。</p>}
       {restoreSettings?.settings && <p>練習設定和深淺色也會一起還原。</p>}
-      <div className="row">
-        {!nothing && (
-          <button className="primary" onClick={props.onApply}>
-            套用
-          </button>
-        )}
-        <button className="secondary" onClick={props.onCancel}>
-          {nothing ? '關閉' : '取消'}
-        </button>
-      </div>
-    </div>
+    </Sheet>
   )
 }
 

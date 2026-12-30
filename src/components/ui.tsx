@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef, type ReactNode } from 'react'
 import Markdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import type { Level } from '../lib/select.ts'
@@ -70,6 +71,41 @@ export const Tags = ({ question }: { question: Question }) => (
     {question.pending && <span className="tag tag-pending">待補</span>}
   </>
 )
+
+/** 手機從底部出現、電腦置中的面板。按 Esc、按外面或取消都會關閉。 */
+export function Sheet(props: { title: string; actions: ReactNode; onClose: () => void; children: ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useRef<HTMLHeadingElement>(null)
+
+  useLayoutEffect(() => {
+    const element = dialog.current!
+    element.showModal()
+    // 焦點先放在標題，不要一打開就停在按鈕上
+    title.current?.focus()
+    return () => element.close()
+  }, [])
+
+  return (
+    <dialog
+      ref={dialog}
+      className="sheet"
+      aria-labelledby="sheet-title"
+      onClose={() => {
+        // 重新掛載時也會觸發，所以要確認真的關了
+        if (dialog.current && !dialog.current.open) props.onClose()
+      }}
+      onClick={(e) => e.target === e.currentTarget && props.onClose()}
+    >
+      <div className="sheet-body">
+        <h1 id="sheet-title" ref={title} tabIndex={-1}>
+          {props.title}
+        </h1>
+        {props.children}
+      </div>
+      <div className="sheet-actions">{props.actions}</div>
+    </dialog>
+  )
+}
 
 export function Choice<T extends string | number>(props: {
   label: string
