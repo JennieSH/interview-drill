@@ -99,6 +99,10 @@ function Card(props: CardProps) {
           ? `看追問（${visibleFollowups + 1} / ${followups.length}）`
           : null
 
+  const heading = useRef<HTMLHeadingElement>(null)
+  // 換題後把焦點移到題目，螢幕閱讀器才會唸出新的題目
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
+
   useWakeLock(startedAt !== null && step === 0)
 
   useEffect(() => {
@@ -158,7 +162,7 @@ function Card(props: CardProps) {
         <p className="meta">
           {question.category[lang]} <Tags question={question} />
         </p>
-        <h1 className="prompt" lang={lang === 'zh' ? 'zh-Hant' : 'en'}>
+        <h1 ref={heading} tabIndex={-1} className="prompt" lang={lang === 'zh' ? 'zh-Hant' : 'en'}>
           <Inline text={question.title[lang]} />
         </h1>
         {question.blocks.map((b, i) => b.type === 'prompt' && <Prose key={i} md={b.md} />)}
@@ -257,12 +261,16 @@ function Card(props: CardProps) {
 
 function Summary(props: Props & { done: Attempt[]; undoBar: ReactNode }) {
   const arrivedAt = useRef(performance.now())
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus({ preventScroll: true }), [])
   /** 「完成」和自評在同一個位置，避免連點時直接離開 */
   const tapped = () => performance.now() - arrivedAt.current > TAP_GUARD_MS
   const weak = props.questions.filter((_, i) => props.done[i]?.rating === 'again')
   return (
     <main className="page summary">
-      <h1>這輪練了 {props.questions.length} 題</h1>
+      <h1 ref={heading} tabIndex={-1}>
+        這輪練了 {props.questions.length} 題
+      </h1>
       <dl className="levels">
         {RATINGS.map((rating) => (
           <div key={rating} data-level={rating}>

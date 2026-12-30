@@ -111,7 +111,7 @@ test('答案、追問、追問的答案要一步一步出現，自評後換下�
   await pause()
   await user.click(button(/普通/))
   expect(onRate).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), 'ok')
-  expect(screen.getByRole('heading', { name: 'Question b' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Question b' })).toBe(document.activeElement)
   expect(screen.queryByText('English answer')).toBeNull()
 })
 
