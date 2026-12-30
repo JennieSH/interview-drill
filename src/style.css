@@ -95,7 +95,7 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; margin: 0; accent-colo
 .success::before { content: '✓ '; font-weight: 600; }
 .error, .success { margin-bottom: 1rem; }
 .hint, .meta { color: var(--muted); font-size: 0.875rem; }
-.empty { padding: 3rem 0; }
+.empty { padding: 0.5rem 0; }
 .plain { padding-left: 1.2rem; }
 .plain li + li { margin-top: 0.35rem; }
 .danger { color: var(--again); }

@@ -26,13 +26,16 @@ export function HomePage(props: {
 
   if (!bank) {
     return (
-      <section className="empty">
-        <h1>還沒有題庫</h1>
-        <p>題目只存在你的裝置上。先在 Mac 執行轉檔，再把產生的檔案匯入這裡。</p>
-        <button className="primary" onClick={props.onOpenSettings}>
-          匯入題庫
-        </button>
-      </section>
+      <>
+        <h1>練習</h1>
+        <section className="empty">
+          <h2>還沒有題庫</h2>
+          <p>題目只存在你的裝置上。先在 Mac 執行轉檔，再把產生的檔案匯入這裡。</p>
+          <button className="primary" onClick={props.onOpenSettings}>
+            匯入題庫
+          </button>
+        </section>
+      </>
     )
   }
 
