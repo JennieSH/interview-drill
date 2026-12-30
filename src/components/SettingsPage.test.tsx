@@ -80,11 +80,11 @@ test('匯入時先在面板列出變動，套用後才寫入', async () => {
   expect(onImport).toHaveBeenCalledTimes(1)
 })
 
-test('外觀可以選淺色、深色或跟隨系統', async () => {
+test('外觀可以選系統、淺色或深色', async () => {
   const user = userEvent.setup()
   const { onTheme } = setup()
-  expect(button('跟隨系統').getAttribute('aria-pressed')).toBe('true')
+  expect(button('系統').getAttribute('aria-pressed')).toBe('true')
   await user.click(button('深色'))
-  await user.click(button('跟隨系統'))
+  await user.click(button('系統'))
   expect(onTheme.mock.calls).toEqual([['dark'], [null]])
 })

@@ -69,7 +69,7 @@ They avoid the default keys of the Vimium browser extension.
 
 ### Dark mode
 
-The app follows your system setting. To change it, choose **跟隨系統** (System), **淺色** (Light) or **深色** (Dark) under **設定** (Settings). On a wide screen, you can also press the sun or moon in the navigation bar. The choice is remembered in that browser.
+The app follows your system setting. To change it, choose **系統** (System), **淺色** (Light) or **深色** (Dark) under **設定** (Settings). On a wide screen, you can also press the sun or moon in the navigation bar. The choice is remembered in that browser.
 
 ### Update your questions
 

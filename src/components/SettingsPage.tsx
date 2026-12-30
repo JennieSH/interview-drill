@@ -147,7 +147,7 @@ export function SettingsPage(props: {
         <Choice
           label="外觀"
           options={[
-            ['system', '跟隨系統'],
+            ['system', '系統'],
             ['light', '淺色'],
             ['dark', '深色'],
           ]}
