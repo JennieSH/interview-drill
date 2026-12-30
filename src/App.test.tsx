@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { App } from './App.tsx'
-import type { Bank } from './types.ts'
+import type { Attempt, Bank } from './types.ts'
 
 const bank: Bank = {
   format: 'interview-drill-bank',
@@ -21,13 +21,23 @@ const bank: Bank = {
     extras: [],
   })),
 }
+const loaded: { bank: Bank; attempts: Attempt[] } = { bank, attempts: [] }
 vi.mock('./lib/db.ts', () => ({
-  loadAll: async () => ({ bank, attempts: [], lastBackup: null, reminderDismissedAt: null }),
+  loadAll: async () => ({ bank: loaded.bank, attempts: loaded.attempts, lastBackup: null, reminderDismissedAt: null }),
+  saveReminderDismissed: async () => {},
 }))
 
 let scrolled: number[]
 beforeEach(() => {
   localStorage.clear()
+  Object.assign(loaded, { bank, attempts: [] })
+  // jsdom 還沒有實作這兩個方法
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
   history.replaceState(null, '')
   scrolled = []
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }))
@@ -88,4 +98,45 @@ test('首頁的題庫可以收合，收合後仍看得到選了幾類', async ()
   expect(button(/題庫一/).getAttribute('aria-expanded')).toBe('false')
   expect(button(/題庫一/).textContent).toContain('已選 1 / 1 類')
   expect(screen.queryByRole('button', { name: /^分類/ })).toBeNull()
+})
+
+test('題庫超過兩個時預設收合，按下才展開', async () => {
+  const user = userEvent.setup()
+  const codes = ['s', 't', 'u']
+  loaded.bank = {
+    ...bank,
+    sources: codes.map((code) => ({ code, label: `題庫 ${code}` })),
+    questions: codes.map((code) => ({ ...bank.questions[0]!, id: code, source: code })),
+  }
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /題庫 t/ }))
+  expect(screen.getAllByRole('button', { name: /題庫/ }).map((b) => b.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false'])
+})
+
+test('「下一輪」寫出這輪的熟練度，和開始後的題數一致', async () => {
+  loaded.attempts = [{ id: '1', questionId: 'a', rating: 'again', at: Date.now() }]
+  render(<App />)
+  expect(await screen.findByText('不會 1・沒練過 1')).toBeTruthy()
+  expect(button('開始練習 2 題')).toBeTruthy()
+})
+
+test('練習設定在面板裡改，只練優先題會顯示在首頁', async () => {
+  const user = userEvent.setup()
+  render(<App />)
+  await user.click(await screen.findByRole('button', { name: /練習設定/ }))
+  await user.click(button('只練優先題'))
+  await user.click(button('完成'))
+  expect(screen.queryByRole('dialog')).toBeNull()
+  expect(button(/練習設定/).textContent).toContain('只練優先題')
+  expect(screen.getByText('這個範圍沒有題目')).toBeTruthy()
+})
+
+test('備份提醒可以關掉，焦點移到範圍', async () => {
+  const user = userEvent.setup()
+  loaded.attempts = [{ id: '1', questionId: 'a', rating: 'good', at: Date.now() - 40 * 24 * 60 * 60 * 1000 }]
+  render(<App />)
+  expect(await screen.findByText('已經 40 天沒有備份')).toBeTruthy()
+  await user.click(button('14 天內不再提醒'))
+  expect(screen.queryByText('已經 40 天沒有備份')).toBeNull()
+  expect(document.activeElement?.textContent).toBe('範圍')
 })

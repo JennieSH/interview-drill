@@ -12,37 +12,26 @@ export const LevelBar = ({ counts }: { counts: Counts }) => (
   </span>
 )
 
-/** 四種熟練度的題數。有傳 onSelect 時可以點選來篩選，再點一次取消。 */
+/** 四種熟練度的題數，點選來篩選，再點一次取消。 */
 export function LevelStats(props: {
   counts: Counts
-  selected?: Level | null
-  onSelect?: (level: Level | null) => void
+  selected: Level | null
+  onSelect: (level: Level | null) => void
 }) {
   const { counts, selected, onSelect } = props
   return (
     <div className="stats" role="group" aria-label="熟練度">
-      {LEVELS.map((level) => {
-        const content = (
-          <>
-            <b>{counts[level]}</b>
-            <span>{LEVEL_LABEL[level]}</span>
-          </>
-        )
-        return onSelect ? (
-          <button
-            key={level}
-            data-level={level}
-            aria-pressed={selected === level}
-            onClick={() => onSelect(selected === level ? null : level)}
-          >
-            {content}
-          </button>
-        ) : (
-          <div key={level} data-level={level}>
-            {content}
-          </div>
-        )
-      })}
+      {LEVELS.map((level) => (
+        <button
+          key={level}
+          data-level={level}
+          aria-pressed={selected === level}
+          onClick={() => onSelect(selected === level ? null : level)}
+        >
+          <b>{counts[level]}</b>
+          <span>{LEVEL_LABEL[level]}</span>
+        </button>
+      ))}
     </div>
   )
 }
